@@ -1,0 +1,78 @@
+-- شغّل هذا الملف كاملاً في Supabase > SQL Editor
+create extension if not exists pgcrypto;
+
+create table if not exists units (name text primary key);
+insert into units values ('إدارية الكرخ'),('إدارية الرصافة'),('إدارية الكاظمية'),('إدارية الأعظمية') on conflict do nothing;
+
+create table if not exists members (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  type text not null check (type in ('مجاهد','ابن مجاهد')),
+  unit text not null references units(name) on update cascade,
+  addr text default '',
+  join_date date,
+  father_join date,
+  rate int default 3 check (rate between 1 and 5),
+  note text default '',
+  created_at timestamptz default now()
+);
+
+create table if not exists activities (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  date date not null,
+  unit text not null default 'الكل',
+  created_at timestamptz default now()
+);
+
+create table if not exists attendance (
+  activity_id uuid references activities(id) on delete cascade,
+  member_id uuid references members(id) on delete cascade,
+  present boolean not null,
+  primary key (activity_id, member_id)
+);
+
+create table if not exists app_users (
+  id uuid primary key default gen_random_uuid(),
+  username text unique not null,
+  pass_hash text not null,
+  name text not null,
+  perms text[] default '{}',
+  units text[] default '{}',
+  is_admin boolean default false,
+  created_at timestamptz default now()
+);
+
+-- أمان: تفعيل RLS بدون سياسات = لا وصول مباشر من المتصفح. الخادم فقط (service key) يصل للبيانات.
+alter table units enable row level security;
+alter table members enable row level security;
+alter table activities enable row level security;
+alter table attendance enable row level security;
+alter table app_users enable row level security;
+
+-- ====== الإصدار 2: حقول وجداول إضافية (آمن للتشغيل أكثر من مرة) ======
+alter table members add column if not exists phone text default '';
+alter table members add column if not exists role text default '';
+alter table members add column if not exists status text default 'نشط';
+alter table members add column if not exists father_id uuid references members(id) on delete set null;
+
+create table if not exists evaluations (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null references members(id) on delete cascade,
+  date date default current_date,
+  score int not null check (score between 1 and 5),
+  note text default '',
+  by_name text default '',
+  created_at timestamptz default now()
+);
+create table if not exists audit_log (
+  id bigint generated always as identity primary key,
+  at timestamptz default now(),
+  user_name text,
+  action text,
+  detail text
+);
+alter table evaluations enable row level security;
+alter table audit_log enable row level security;
+create index if not exists idx_members_unit on members(unit);
+create index if not exists idx_eval_member on evaluations(member_id);

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>منصة بيانات التنظيمات – بغداد</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--g:#0e5b33;--g2:#08331d;--g3:#e3f1e8;--gold:#c19a3b;--gold2:#f3ead0;--bg:#f3f2ec;--card:#fff;--ink:#16241b;--mut:#6a7a6f;--line:#e4e2d6;--red:#b3392f;--red2:#f7dedb;--sh:0 1px 2px #0a2a1a14,0 6px 18px #0a2a1a0d}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1410;--card:#13201a;--ink:#e9f0ea;--mut:#8fa396;--line:#22332a;--g3:#173325;--gold2:#2e2917;--red2:#3a1b18;--g:#2f9a5c}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Tajawal,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* login */
+#login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.lhero{background:var(--g2);color:#fff;padding:56px 48px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.lhero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,#c19a3b14 0 2px,transparent 2px 26px),repeating-linear-gradient(-45deg,#c19a3b14 0 2px,transparent 2px 26px)}
+.lhero>*{position:relative}.lhero h1{font-size:34px;color:var(--gold2);font-weight:800}.lhero p{opacity:.8;margin:8px 0 26px}
+.lhero li{list-style:none;padding:7px 0;border-top:1px solid #ffffff1f;font-size:14px;opacity:.9}
+.lside{display:grid;place-items:center;padding:24px}
+.lbox{width:100%;max-width:370px}.lbox h2{font-size:24px;color:var(--g);margin-bottom:4px}.lbox p{color:var(--mut);margin-bottom:18px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+input:focus,select:focus,textarea:focus{border-color:var(--g)}
+.btn{background:var(--g);color:#fff;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{filter:brightness(1.12)}.btn.gold{background:var(--gold)}.btn.ghost{background:transparent;color:var(--g);border:1px solid var(--line)}.btn.ghost:hover{border-color:var(--g)}.btn.red{background:var(--red)}.btn.sm{padding:5px 11px;font-size:13px;border-radius:8px}
+.err{color:var(--red);font-size:13px;min-height:20px;margin-top:8px}
+/* shell */
+#app{display:none}
+aside{position:fixed;top:0;bottom:0;right:0;width:256px;background:var(--g2);color:#d5e3d9;padding:18px 12px;display:flex;flex-direction:column;gap:2px;z-index:8;overflow-y:auto}
+.brand{padding:4px 10px 16px;margin-bottom:8px;border-bottom:1px solid #ffffff1f}.brand b{display:block;font-size:18px;color:var(--gold2);font-weight:800}.brand span{font-size:12px;opacity:.65}
+.nav{display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;text-align:right;padding:10px 12px;border-radius:10px;cursor:pointer;width:100%;font-size:14.5px}
+.nav:hover{background:#ffffff12}.nav.on{background:var(--gold);color:#1c1503;font-weight:800}
+.nav .n{margin-right:auto;background:var(--red);color:#fff;border-radius:20px;font-size:11px;padding:0 7px}
+.me{margin-top:auto;padding:12px 8px 0;border-top:1px solid #ffffff1f;font-size:13px;display:flex;align-items:center;gap:10px}
+main{margin-right:256px;min-height:100vh}
+.tb{position:sticky;top:0;z-index:6;background:var(--bg);padding:14px 30px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line)}
+.gs{position:relative;flex:1;max-width:420px}.gs input{padding-right:14px}
+#gsr{display:none;position:absolute;top:44px;right:0;left:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
+#gsr div{padding:9px 14px;cursor:pointer;display:flex;justify-content:space-between}#gsr div:hover{background:var(--g3)}#gsr span{color:var(--mut);font-size:12px}
+#v{padding:24px 30px 70px;max-width:1260px}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.ph h2{font-size:26px;color:var(--g);font-weight:800}.ph p{color:var(--mut);font-size:14px}.acts{display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;gap:16px}.k6{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}.c2{grid-template-columns:1.3fr 1fr}.c3{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.kpi{background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;right:0;top:0;bottom:0;width:4px;background:var(--gold)}
+.kpi b{font-size:30px;font-weight:800;color:var(--g);display:block;line-height:1.2}.kpi span{color:var(--mut);font-size:13px}
+.card{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:var(--sh);margin-bottom:16px}.card h3{font-size:16px;margin-bottom:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}.tools input,.tools select{width:auto;flex:1;min-width:130px}.chk{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)}.chk input{width:auto;flex:0}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--g3);color:var(--g);padding:10px;text-align:right;white-space:nowrap;font-weight:700}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}tbody tr:hover td{background:var(--gold2)}tr.cl{cursor:pointer}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;background:var(--gold2);color:#7a5c10;white-space:nowrap}.tag.g{background:var(--g3);color:var(--g)}.tag.r{background:var(--red2);color:var(--red)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--g);color:#fff;display:inline-grid;place-items:center;font-weight:800;font-size:14px;flex:none}.av.s{background:var(--gold)}.av.big{width:62px;height:62px;font-size:22px}
+.who{display:flex;align-items:center;gap:10px}.who small{display:block;color:var(--mut);font-size:12px}
+.stars{color:var(--gold);letter-spacing:1px;white-space:nowrap}
+.bar{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13px}.bar em{width:120px;font-style:normal;flex:none}.bar .t{flex:1;display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}.bar .t i{background:var(--g)}.bar .t i+i{background:var(--gold)}
+.donut{width:130px;height:130px;border-radius:50%;background:conic-gradient(var(--g) 0 var(--a),var(--gold) 0);display:grid;place-items:center;margin:auto}.donut div{width:84px;height:84px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800;font-size:20px}
+.lg{display:flex;gap:14px;justify-content:center;margin-top:12px;font-size:13px}.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:5px}
+.col{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px}.col div{flex:1;text-align:center;font-size:11px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end;height:100%}.col i{display:block;background:linear-gradient(var(--gold),var(--g));border-radius:6px 6px 0 0;min-height:3px}.col b{color:var(--ink);font-size:12px}
+.empty{text-align:center;color:var(--mut);padding:34px}
+.fc{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--sh)}.fc h4{display:flex;align-items:center;gap:10px;margin-bottom:10px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--g3);color:var(--g);border:0;border-radius:20px;padding:3px 12px;font-size:13px;cursor:pointer}
+.dot{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;color:var(--mut)}.dot.ok{background:var(--g3);color:var(--g)}.dot.no{background:var(--red2);color:var(--red)}
+dialog{border:0;border-radius:18px;padding:24px;width:min(580px,94vw);background:var(--card);color:var(--ink);border-top:5px solid var(--gold);max-height:92vh}dialog::backdrop{background:#0009}
+dialog.drw{margin:0;inset:0 auto 0 0;height:100vh;max-height:100vh;width:min(500px,100vw);border-radius:0;border-top:0;border-right:5px solid var(--gold)}
+.dh{display:flex;align-items:center;gap:14px;margin-bottom:16px}.dh h3{font-size:20px}.x{margin-right:auto;background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.kv div{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px}.kv small{display:block;color:var(--mut);font-size:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.perm{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px}.perm label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)}.perm input{width:auto}
+.ev{border-right:3px solid var(--gold);padding:6px 12px;margin:8px 0;background:var(--bg);border-radius:8px;font-size:13px}
+#toast{position:fixed;bottom:22px;left:22px;background:var(--g2);color:#fff;padding:11px 18px;border-radius:10px;display:none;z-index:30}
+.mb{display:none}
+@media(max-width:900px){#login{grid-template-columns:1fr}.lhero{display:none}aside{transform:translateX(100%);transition:.2s}aside.open{transform:none}main{margin-right:0}.mb{display:inline-flex}.tb,#v{padding-inline:14px}.c2{grid-template-columns:1fr}.g2,.kv{grid-template-columns:1fr}}
+@media print{aside,.tb,.acts,.tools,dialog .btn{display:none}main{margin:0}.card,.kpi{box-shadow:none;border:1px solid #ccc}}
+</style>
+</head>
+<body>
+<div id="login"><div class="lhero"><h1>أنصار الإمام المهدي (عج)</h1><p>منظمة بدر — منصة إدارة بيانات تنظيمات بغداد</p><ul><li>سجل المجاهدين وأبنائهم وربط العوائل</li><li>حضور وغياب ومتابعة تلقائية للمنقطعين</li><li>تقييمات دورية وتقارير Excel وWord</li><li>صلاحيات دقيقة لكل موظف وسجل عمليات كامل</li></ul></div>
+<div class="lside"><form class="lbox" onsubmit="return false"><h2>تسجيل الدخول</h2><p>أدخل بيانات حسابك للمتابعة</p><label>اسم المستخدم</label><input id="lu" autocomplete="username"><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password"><div class="err" id="le"></div><button class="btn" style="width:100%;justify-content:center" id="lb">دخول</button></form></div></div>
+
+<div id="app">
+<aside id="sd"><div class="brand"><b>أنصار الإمام المهدي</b><span>منظمة بدر – تنظيمات بغداد</span></div><div id="nav"></div>
+<div class="me"><div class="av s" id="mav"></div><div id="who" style="flex:1"></div><button class="btn ghost sm" style="color:#fff;border-color:#fff4" onclick="location.reload()">خروج</button></div></aside>
+<main><div class="tb"><button class="btn ghost mb" onclick="$('#sd').classList.toggle('open')">☰</button><div class="gs"><input id="gq" placeholder="بحث سريع عن فرد بالاسم أو الهاتف…" oninput="gs(this.value)"><div id="gsr"></div></div><span class="tag" id="dt"></span></div><div id="v"></div></main></div>
+<dialog id="dlg"></dialog><dialog id="drw" class="drw"></dialog><div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PERMS={add:'إضافة',edit:'تعديل وتقييم',del:'حذف',att:'الحضور والغياب',rep:'التقارير والاستيراد',usr:'إدارة المستخدمين'};
+const ICON={home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM1 21v-1a7 7 0 0116 0v1M17 4a4 4 0 010 7M23 21v-1a6 6 0 00-4-5.6',fam:'M12 3a3 3 0 100 6 3 3 0 000-6zM5 14a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM19 14a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM7 21v-3a5 5 0 0110 0v3',cal:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3',alert:'M12 3l10 18H2zM12 10v5M12 18v.01',star:'M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 21l1.2-6.5L2.5 9.9 9.1 9z',bld:'M4 21V5l8-3v19M12 9h8v12M7 9h2M7 13h2M7 17h2',file:'M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7',shield:'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z',log:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',cog:'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4'};
+const ic=n=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n]}"/></svg>`;
+const NAV=[['dash','الرئيسية','home'],['mem','الأفراد','users'],['fam','العوائل','fam'],['att','النشاطات والحضور','cal'],['follow','متابعة الغياب','alert'],['ev','التقييمات','star'],['units','الإداريات','bld'],['rep','التقارير والاستيراد','file','rep'],['usr','المستخدمون والصلاحيات','shield','usr'],['log','سجل العمليات','log','admin'],['set','الإعدادات','cog']];
+let db={units:[],members:[],acts:[],att:{},evals:[],users:[],logs:[]},me,view='dash',tok='';
+async function api(m,p,b){const r=await fetch('/api'+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(r.status===401&&tok){alert('انتهت الجلسة، سجّل الدخول من جديد');location.reload()}if(!r.ok)throw new Error(j.error||'خطأ');return j}
+async function load(){db=Object.assign({evals:[],logs:[]},await api('GET','/data'))}
+const refresh=()=>go(view);
+async function run(f,after){try{await f();await load();(after||refresh)()}catch(e){toast(e.message)}}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
+const can=p=>me.admin||me.perms.includes(p),myUnits=()=>me.admin||!me.units.length?db.units:me.units,myMembers=()=>db.members.filter(m=>myUnits().includes(m.unit));
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n),M=id=>db.members.find(m=>m.id===id);
+const fmt=d=>d?new Date(d).toLocaleDateString('ar-IQ',{year:'numeric',month:'short',day:'numeric'}):'—',sd=d=>d?d.slice(5).replace('-','/'):'';
+const yrs=d=>d?Math.max(0,Math.floor((Date.now()-new Date(d))/31557600000)):null,ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('');
+const ST={'نشط':'g','منقطع':'r','منقول':''};
+const hd=(t,s,a='')=>`<div class="ph"><div><h2>${t}</h2>${s?`<p>${s}</p>`:''}</div><div class="acts">${a}</div></div>`;
+const av=m=>`<span class="av ${m.type==='مجاهد'?'':'s'}">${esc(ini(m.name))}</span>`;
+// ---- حسابات الحضور
+const actsFor=m=>db.acts.filter(a=>a.unit==='الكل'||a.unit===m.unit).sort((a,b)=>a.date<b.date?-1:1);
+const rec=m=>actsFor(m).map(a=>({a,v:(db.att[a.id]||{})[m.id]}));
+function rate(m){const r=rec(m).filter(x=>x.v!==undefined);return r.length?Math.round(r.filter(x=>x.v===1).length/r.length*100):null}
+function streak(m){const r=rec(m).filter(x=>x.v!==undefined);let n=0;for(let i=r.length-1;i>=0&&r[i].v===0;i--)n++;return n}
+const rt=r=>r===null?'<span class="tag">—</span>':`<span class="tag ${r>=70?'g':'r'}">${r}%</span>`;
+
+$('#lb').onclick=async()=>{try{const r=await api('POST','/login',{u:$('#lu').value.trim(),p:$('#lp').value});tok=r.token;me=r.me;await load();$('#login').style.display='none';$('#app').style.display='block';$('#who').innerHTML='<b>'+esc(me.name)+'</b><br><small>'+(me.admin?'مدير النظام':'موظف')+'</small>';$('#mav').textContent=ini(me.name);$('#dt').textContent=new Date().toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long'});go('dash')}catch(e){$('#le').textContent=e.message}};
+$('#lp').onkeydown=e=>{if(e.key==='Enter')$('#lb').click()};
+
+function go(v){view=v;$('#sd').classList.remove('open');const need=myMembers().filter(m=>streak(m)>=3).length;
+ $('#nav').innerHTML=NAV.filter(i=>!i[3]||(i[3]==='admin'?me.admin:can(i[3]))).map(i=>`<button class="nav ${i[0]===v?'on':''}" onclick="go('${i[0]}')">${ic(i[2])}${i[1]}${i[0]==='follow'&&need?`<span class="n">${need}</span>`:''}</button>`).join('');
+ window.scrollTo(0,0);({dash,mem,fam,att,follow,ev,units,rep,usr,log,set})[v]()}
+function gs(v){const b=$('#gsr');v=v.trim();if(!v){b.style.display='none';return}const l=myMembers().filter(m=>(m.name+m.phone).includes(v)).slice(0,6);b.innerHTML=l.map(m=>`<div onclick="prof('${m.id}');$('#gsr').style.display='none'"><b>${esc(m.name)}</b><span>${esc(m.unit)}</span></div>`).join('')||'<div>لا نتائج</div>';b.style.display='block'}
+
+// ================= الرئيسية
+function dash(){const ms=myMembers(),mj=ms.filter(m=>m.type==='مجاهد').length,sn=ms.length-mj,act=ms.filter(m=>m.status==='نشط').length;
+ const rs=ms.map(rate).filter(x=>x!==null),ar=rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length):null,avg=ms.length?(ms.reduce((s,m)=>s+(+m.rate||0),0)/ms.length).toFixed(1):'—';
+ const by=myUnits().map(u=>({u,mj:ms.filter(m=>m.unit===u&&m.type==='مجاهد').length,sn:ms.filter(m=>m.unit===u&&m.type!=='مجاهد').length})),mx=Math.max(1,...by.map(x=>x.mj+x.sn));
+ const tr=db.acts.slice().sort((a,b)=>a.date<b.date?-1:1).slice(-8).map(a=>{const l=ms.filter(m=>a.unit==='الكل'||m.unit===a.unit),r=db.att[a.id]||{},t=l.filter(m=>r[m.id]!==undefined);return{a,p:t.length?Math.round(t.filter(m=>r[m.id]===1).length/t.length*100):0}});
+ const top=ms.map(m=>[m,rate(m)]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1]).slice(0,5),need=ms.filter(m=>streak(m)>=3);
+ $('#v').innerHTML=hd('لوحة المتابعة','نظرة شاملة على التنظيمات التي تديرها',can('add')?'<button class="btn" onclick="mform()">+ إضافة فرد</button>':'')+
+ `<div class="grid k6" style="margin-bottom:16px"><div class="kpi"><b>${ms.length}</b><span>إجمالي المسجلين</span></div><div class="kpi"><b>${act}</b><span>نشطون</span></div><div class="kpi"><b>${mj}</b><span>مجاهدون</span></div><div class="kpi"><b>${sn}</b><span>أبناء مجاهدين</span></div><div class="kpi"><b>${ar===null?'—':ar+'%'}</b><span>معدل الحضور العام</span></div><div class="kpi"><b>${avg}</b><span>متوسط التقييم / 5</span></div></div>
+ <div class="grid c2"><div class="card"><h3>توزيع الأفراد حسب الإدارية</h3>${by.map(x=>`<div class="bar"><em>${esc(x.u)}</em><div class="t" style="width:${(x.mj+x.sn)/mx*100}%;flex:none;min-width:6px"><i style="flex:${x.mj}"></i><i style="flex:${x.sn}"></i></div><b>${x.mj+x.sn}</b></div>`).join('')||'<div class="empty">لا توجد إداريات</div>'}<div class="lg"><span><i style="background:var(--g)"></i>مجاهدون</span><span><i style="background:var(--gold)"></i>أبناء</span></div></div>
+ <div class="card"><h3>نسبة المجاهدين إلى الأبناء</h3><div class="donut" style="--a:${ms.length?mj/ms.length*100:0}%"><div>${ms.length}</div></div><div class="lg"><span><i style="background:var(--g)"></i>مجاهد ${mj}</span><span><i style="background:var(--gold)"></i>ابن ${sn}</span></div></div></div>
+ <div class="grid c2"><div class="card"><h3>الحضور في آخر النشاطات</h3>${tr.length?`<div class="col">${tr.map(x=>`<div><b>${x.p}%</b><i style="height:${x.p*1.1}px"></i>${sd(x.a.date)}</div>`).join('')}</div>`:'<div class="empty">لا توجد نشاطات بعد</div>'}</div>
+ <div class="card"><h3>الأكثر التزاماً</h3>${top.map(([m,r])=>`<div class="who" style="margin:8px 0;cursor:pointer" onclick="prof('${m.id}')">${av(m)}<div style="flex:1">${esc(m.name)}<small>${esc(m.unit)}</small></div>${rt(r)}</div>`).join('')||'<div class="empty">لا توجد بيانات حضور</div>'}</div></div>
+ ${need.length?`<div class="card" style="border-right:4px solid var(--red)"><h3>تنبيه: ${need.length} فرد غابوا 3 نشاطات متتالية</h3><div class="chips">${need.slice(0,12).map(m=>`<button class="chip" onclick="prof('${m.id}')">${esc(m.name)}</button>`).join('')}</div><br><button class="btn ghost sm" onclick="go('follow')">فتح متابعة الغياب</button></div>`:''}`}
+
+// ================= الأفراد
+function mem(){$('#v').innerHTML=hd('الأفراد','المجاهدون وأبناؤهم',can('add')?'<button class="btn" onclick="mform()">+ إضافة فرد</button>':'')+
+ `<div class="card"><div class="tools"><input id="q" placeholder="بحث بالاسم أو العنوان أو الهاتف" oninput="mrows()"><select id="ft" onchange="mrows()"><option value="">كل الأصناف</option><option>مجاهد</option><option>ابن مجاهد</option></select><select id="fu" onchange="mrows()"><option value="">كل الإداريات</option>${myUnits().map(u=>`<option>${esc(u)}</option>`).join('')}</select><select id="fs" onchange="mrows()"><option value="">كل الحالات</option><option>نشط</option><option>منقطع</option><option>منقول</option></select></div><div class="tw" id="mt"></div></div>`;mrows()}
+function mrows(){const q=$('#q').value.trim(),t=$('#ft').value,u=$('#fu').value,s=$('#fs').value;
+ const l=myMembers().filter(m=>(!q||(m.name+m.addr+m.phone).includes(q))&&(!t||m.type===t)&&(!u||m.unit===u)&&(!s||m.status===s));
+ $('#mt').innerHTML=l.length?`<table><thead><tr><th>الفرد</th><th>الصنف</th><th>الإدارية</th><th>الانتماء</th><th>الحالة</th><th>التقييم</th><th>الحضور</th><th></th></tr></thead><tbody>${l.slice(0,300).map(m=>`<tr class="cl" onclick="prof('${m.id}')"><td><div class="who">${av(m)}<div>${esc(m.name)}<small>${esc(m.phone||m.addr)}</small></div></div></td><td><span class="tag ${m.type==='مجاهد'?'g':''}">${m.type}</span></td><td>${esc(m.unit)}</td><td>${fmt(m.join)}<small style="display:block;color:var(--mut)">${yrs(m.join)!==null?yrs(m.join)+' سنة':''}</small></td><td><span class="tag ${ST[m.status]||''}">${esc(m.status)}</span></td><td class="stars">${stars(+m.rate||0)}</td><td>${rt(rate(m))}</td><td style="white-space:nowrap" onclick="event.stopPropagation()">${can('edit')?`<button class="btn ghost sm" onclick="mform('${m.id}')">تعديل</button> `:''}${can('del')?`<button class="btn red sm" onclick="mdel('${m.id}')">حذف</button>`:''}</td></tr>`).join('')}</tbody></table>${l.length>300?'<div class="empty">يعرض أول 300 نتيجة — استخدم البحث للتضييق</div>':''}`:'<div class="empty">لا توجد سجلات مطابقة. أضف أول فرد أو استورد ملف Excel من صفحة التقارير.</div>'}
+function mform(id,pre){const m=M(id)||Object.assign({type:'مجاهد',rate:3,status:'نشط',unit:myUnits()[0]},pre||{});const fs=myMembers().filter(x=>x.type==='مجاهد'&&x.id!==id);
+ $('#dlg').innerHTML=`<h3>${id?'تعديل بيانات':'إضافة فرد'}</h3><div class="g2"><div><label>الاسم الكامل</label><input id="f_name" value="${esc(m.name)}"></div><div><label>الصنف</label><select id="f_type" onchange="$('#f_fw').style.display=this.value==='مجاهد'?'none':'block'"><option ${m.type==='مجاهد'?'selected':''}>مجاهد</option><option ${m.type==='ابن مجاهد'?'selected':''}>ابن مجاهد</option></select></div>
+ <div><label>الإدارية</label><select id="f_unit">${myUnits().map(u=>`<option ${u===m.unit?'selected':''}>${esc(u)}</option>`).join('')}</select></div><div><label>الحالة</label><select id="f_st">${Object.keys(ST).map(s=>`<option ${s===m.status?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div><label>رقم الهاتف</label><input id="f_ph" value="${esc(m.phone)}" inputmode="tel"></div><div><label>الصفة / المسؤولية</label><input id="f_role" value="${esc(m.role)}"></div>
+ <div style="grid-column:1/-1"><label>العنوان</label><input id="f_addr" value="${esc(m.addr)}"></div><div><label>تاريخ الانتماء</label><input type="date" id="f_join" value="${esc(m.join)}"></div>
+ <div id="f_fw" style="display:${m.type==='مجاهد'?'none':'block'}"><label>الوالد (إن كان مسجلاً)</label><select id="f_fid" onchange="const f=M(this.value);if(f)$('#f_fjoin').value=f.join||''"><option value="">— غير مسجل —</option>${fs.map(f=>`<option value="${f.id}" ${f.id===m.fid?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div></div>
+ <label>تاريخ انتماء الوالد</label><input type="date" id="f_fjoin" value="${esc(m.fjoin)}"><label>ملاحظات</label><textarea id="f_note" rows="2">${esc(m.note)}</textarea>
+ <div style="display:flex;gap:8px;margin-top:18px"><button class="btn" onclick="msave('${id||''}')">حفظ</button><button class="btn ghost" onclick="$('#dlg').close()">إلغاء</button></div>`;$('#dlg').showModal()}
+function msave(id){const son=$('#f_type').value!=='مجاهد',o={name:$('#f_name').value.trim(),type:$('#f_type').value,unit:$('#f_unit').value,status:$('#f_st').value,phone:$('#f_ph').value.trim(),role:$('#f_role').value.trim(),addr:$('#f_addr').value.trim(),join:$('#f_join').value,fid:son?$('#f_fid').value||null:null,fjoin:$('#f_fjoin').value,note:$('#f_note').value.trim(),rate:(M(id)||{}).rate||3};
+ if(!o.name)return toast('أدخل الاسم');run(()=>api(id?'PUT':'POST','/members'+(id?'/'+id:''),o),()=>{$('#dlg').close();toast('تم الحفظ');refresh()})}
+function mdel(id){if(confirm('حذف هذا السجل نهائياً مع حضوره وتقييماته؟'))run(()=>api('DELETE','/members/'+id))}
+
+function prof(id){const m=M(id);if(!m)return;const r=rec(m).slice(-10).reverse(),f=m.fid?M(m.fid):null,sons=db.members.filter(x=>x.fid===id),ev=db.evals.filter(e=>e.mid===id);
+ $('#drw').innerHTML=`<div class="dh"><span class="av big ${m.type==='مجاهد'?'':'s'}">${esc(ini(m.name))}</span><div><h3>${esc(m.name)}</h3><span class="tag ${m.type==='مجاهد'?'g':''}">${m.type}</span> <span class="tag ${ST[m.status]||''}">${esc(m.status)}</span></div><button class="x" onclick="$('#drw').close()">✕</button></div>
+ <div class="kv"><div><small>الإدارية</small>${esc(m.unit)}</div><div><small>الصفة</small>${esc(m.role||'—')}</div><div><small>الهاتف</small>${esc(m.phone||'—')}</div><div><small>العنوان</small>${esc(m.addr||'—')}</div><div><small>تاريخ الانتماء</small>${fmt(m.join)} ${yrs(m.join)!==null?`(${yrs(m.join)} سنة)`:''}</div><div><small>انتماء الوالد</small>${fmt(m.fjoin)}</div><div><small>الوالد</small>${f?`<a href="#" onclick="prof('${f.id}');return false">${esc(f.name)}</a>`:'—'}</div><div><small>نسبة الحضور</small>${rt(rate(m))} ${streak(m)>=3?`<span class="tag r">غائب ${streak(m)} متتالية</span>`:''}</div></div>
+ ${m.note?`<div class="ev">${esc(m.note)}</div>`:''}
+ ${sons.length?`<h4 style="margin:14px 0 8px">الأبناء (${sons.length})</h4><div class="chips">${sons.map(s=>`<button class="chip" onclick="prof('${s.id}')">${esc(s.name)}</button>`).join('')}</div>`:''}
+ <h4 style="margin:16px 0 8px">التقييمات</h4>${can('edit')?`<div style="display:flex;gap:8px"><select id="e_s" style="width:90px">${[5,4,3,2,1].map(n=>`<option value="${n}">${n} ★</option>`).join('')}</select><input id="e_n" placeholder="ملاحظة التقييم"><button class="btn sm" onclick="addEv('${id}')">إضافة</button></div>`:''}
+ ${ev.map(e=>`<div class="ev"><span class="stars">${stars(e.score)}</span> <small>${fmt(e.date)} — ${esc(e.by||'')}</small><br>${esc(e.note)}${can('del')?` <a href="#" style="color:var(--red)" onclick="delEv('${e.id}','${id}');return false">حذف</a>`:''}</div>`).join('')||'<div class="empty">لا توجد تقييمات مسجلة</div>'}
+ <h4 style="margin:16px 0 8px">آخر النشاطات</h4>${r.map(x=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px"><span>${esc(x.a.name)} <small style="color:var(--mut)">${sd(x.a.date)}</small></span>${x.v===1?'<span class="tag g">حاضر</span>':x.v===0?'<span class="tag r">غائب</span>':'<span class="tag">—</span>'}</div>`).join('')||'<div class="empty">لا توجد نشاطات</div>'}
+ <div style="display:flex;gap:8px;margin-top:20px">${can('edit')?`<button class="btn" onclick="$('#drw').close();mform('${id}')">تعديل</button>`:''}${m.type==='مجاهد'&&can('add')?`<button class="btn ghost" onclick="$('#drw').close();mform(null,{type:'ابن مجاهد',fid:'${id}',fjoin:'${m.join||''}',unit:'${esc(m.unit)}'})">+ إضافة ابن</button>`:''}<button class="btn ghost" onclick="window.print()">طباعة</button></div>`;
+ if(!$('#drw').open)$('#drw').showModal()}
+function addEv(id){run(()=>api('POST','/evals',{member_id:id,score:+$('#e_s').value,note:$('#e_n').value}),()=>{prof(id);refresh()})}
+function delEv(e,id){if(confirm('حذف التقييم؟'))run(()=>api('DELETE','/evals/'+e),()=>{prof(id);refresh()})}
+
+// ================= العوائل
+function fam(){const ms=myMembers(),fa=ms.filter(m=>m.type==='مجاهد').map(f=>({f,s:ms.filter(x=>x.fid===f.id)})).sort((a,b)=>b.s.length-a.s.length),orph=ms.filter(m=>m.type!=='مجاهد'&&!ms.some(f=>f.id===m.fid));
+ $('#v').innerHTML=hd('العوائل','ربط المجاهدين بأبنائهم',`<span class="tag g">${fa.filter(x=>x.s.length).length} عائلة مسجلة</span>`)+`<div class="grid c3">${fa.map(({f,s})=>`<div class="fc"><h4>${av(f)}<span style="cursor:pointer" onclick="prof('${f.id}')">${esc(f.name)}<small style="display:block;color:var(--mut);font-size:12px;font-weight:400">${esc(f.unit)} · انتماء ${f.join?new Date(f.join).getFullYear():'—'}</small></span></h4><div class="chips">${s.map(x=>`<button class="chip" onclick="prof('${x.id}')">${esc(x.name)}</button>`).join('')||'<small style="color:var(--mut)">لا أبناء مسجلون</small>'}</div>${can('add')?`<button class="btn ghost sm" style="margin-top:10px" onclick="mform(null,{type:'ابن مجاهد',fid:'${f.id}',fjoin:'${f.join||''}',unit:'${esc(f.unit)}'})">+ ابن</button>`:''}</div>`).join('')||'<div class="empty">سجّل مجاهدين أولاً</div>'}</div>
+ ${orph.length?`<div class="card" style="margin-top:18px"><h3>أبناء بلا والد مسجل (${orph.length})</h3><div class="chips">${orph.map(x=>`<button class="chip" onclick="prof('${x.id}')">${esc(x.name)}</button>`).join('')}</div></div>`:''}`}
+
+// ================= النشاطات والحضور
+function att(){$('#v').innerHTML=hd('النشاطات والحضور','سجّل الحضور لكل نشاط',can('att')?'<button class="btn" onclick="aform()">+ نشاط جديد</button>':'')+
+ `<div class="card"><div class="tools"><select id="as" onchange="arows()">${db.acts.slice().sort((a,b)=>a.date<b.date?1:-1).map(a=>`<option value="${a.id}">${esc(a.name)} — ${a.date} (${esc(a.unit)})</option>`).join('')||'<option value="">لا توجد نشاطات</option>'}</select>${can('att')?'<button class="btn ghost sm" onclick="allp(1)">الكل حاضر</button><button class="btn ghost sm" onclick="allp(0)">الكل غائب</button><button class="btn red sm" onclick="adel()">حذف النشاط</button>':''}</div><div id="asum"></div><div class="tw" id="at"></div></div>`;arows()}
+function aform(){$('#dlg').innerHTML=`<h3>نشاط جديد</h3><label>اسم النشاط</label><input id="a_n"><label>التاريخ</label><input type="date" id="a_d" value="${new Date().toISOString().slice(0,10)}"><label>الإدارية</label><select id="a_u">${me.admin||!me.units.length?'<option>الكل</option>':''}${myUnits().map(u=>`<option>${esc(u)}</option>`).join('')}</select><div style="display:flex;gap:8px;margin-top:18px"><button class="btn" onclick="asave()">حفظ</button><button class="btn ghost" onclick="$('#dlg').close()">إلغاء</button></div>`;$('#dlg').showModal()}
+function asave(){const n=$('#a_n').value.trim();if(!n)return toast('أدخل اسم النشاط');run(()=>api('POST','/activities',{name:n,date:$('#a_d').value,unit:$('#a_u').value}),()=>{$('#dlg').close();att()})}
+const curA=()=>db.acts.find(x=>x.id===$('#as').value),aList=a=>myMembers().filter(m=>a.unit==='الكل'||m.unit===a.unit);
+function arows(){const a=curA();if(!a){$('#at').innerHTML='<div class="empty">أنشئ نشاطاً لتسجيل الحضور.</div>';$('#asum').innerHTML='';return}
+ const l=aList(a),r=db.att[a.id]||{},p=l.filter(m=>r[m.id]===1).length,ab=l.filter(m=>r[m.id]===0).length;
+ $('#asum').innerHTML=`<p style="margin-bottom:10px"><span class="tag g">حاضر ${p}</span> <span class="tag r">غائب ${ab}</span> <span class="tag">غير مسجل ${l.length-p-ab}</span></p>`;
+ $('#at').innerHTML=l.length?`<table><thead><tr><th>الاسم</th><th>الإدارية</th><th>الحالة</th></tr></thead><tbody>${l.map(m=>`<tr><td><div class="who">${av(m)}${esc(m.name)}</div></td><td>${esc(m.unit)}</td><td>${can('att')?`<button class="btn sm ${r[m.id]===1?'':'ghost'}" onclick="mark('${a.id}','${m.id}',1)">حاضر</button> <button class="btn sm ${r[m.id]===0?'red':'ghost'}" onclick="mark('${a.id}','${m.id}',0)">غائب</button>`:(r[m.id]===1?'حاضر':r[m.id]===0?'غائب':'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">لا يوجد أفراد في هذه الإدارية.</div>'}
+function mark(a,m,v){(db.att[a]=db.att[a]||{})[m]=v;arows();api('PUT','/attendance',{activity_id:a,member_id:m,present:!!v}).catch(e=>{toast(e.message);load().then(arows)})}
+function allp(v){const a=curA();run(()=>api('PUT','/attendance/bulk',{activity_id:a.id,present:!!v,member_ids:aList(a).map(m=>m.id)}),()=>{att();$('#as').value=a.id;arows()})}
+function adel(){const a=curA();if(a&&confirm('حذف النشاط وسجل حضوره؟'))run(()=>api('DELETE','/activities/'+a.id),att)}
+
+// ================= متابعة الغياب
+function follow(){$('#v').innerHTML=hd('متابعة الغياب','مصفوفة الحضور لآخر 8 نشاطات')+`<div class="card"><div class="tools"><select id="fu" onchange="frows()">${myUnits().map(u=>`<option>${esc(u)}</option>`).join('')}</select><label class="chk"><input type="checkbox" id="fo" onchange="frows()">الحرجون فقط (غياب 3 متتالية فأكثر)</label></div><div class="tw" id="ftb"></div></div>`;frows()}
+function frows(){const u=$('#fu').value;if(!u){$('#ftb').innerHTML='<div class="empty">لا توجد إداريات</div>';return}
+ const as=db.acts.filter(a=>a.unit==='الكل'||a.unit===u).sort((a,b)=>a.date<b.date?-1:1).slice(-8);let l=myMembers().filter(m=>m.unit===u);if($('#fo').checked)l=l.filter(m=>streak(m)>=3);
+ $('#ftb').innerHTML=l.length?`<table><thead><tr><th>الفرد</th>${as.map(a=>`<th title="${esc(a.name)}">${sd(a.date)}</th>`).join('')}<th>النسبة</th><th>غياب متتالٍ</th></tr></thead><tbody>${l.map(m=>`<tr class="cl" onclick="prof('${m.id}')"><td><div class="who">${av(m)}${esc(m.name)}</div></td>${as.map(a=>{const v=(db.att[a.id]||{})[m.id];return`<td><span class="dot ${v===1?'ok':v===0?'no':''}">${v===1?'✓':v===0?'✗':'·'}</span></td>`}).join('')}<td>${rt(rate(m))}</td><td>${streak(m)?`<span class="tag ${streak(m)>=3?'r':''}">${streak(m)}</span>`:'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">لا يوجد أفراد مطابقون.</div>'}
+
+// ================= التقييمات
+function ev(){const ids=new Set(myMembers().map(m=>m.id)),l=db.evals.filter(e=>ids.has(e.mid)),ms=myMembers();
+ const av2=myUnits().map(u=>{const x=ms.filter(m=>m.unit===u);return[u,x.length?(x.reduce((s,m)=>s+(+m.rate||0),0)/x.length).toFixed(1):'—']});
+ $('#v').innerHTML=hd('التقييمات','سجل التقييمات الدورية للأفراد')+`<div class="grid k6" style="margin-bottom:16px">${av2.map(([u,v])=>`<div class="kpi"><b>${v}</b><span>${esc(u)}</span></div>`).join('')}</div><div class="card"><div class="tw">${l.length?`<table><thead><tr><th>الفرد</th><th>التاريخ</th><th>التقييم</th><th>الملاحظة</th><th>المُقيِّم</th></tr></thead><tbody>${l.slice(0,300).map(e=>{const m=M(e.mid);return`<tr class="cl" onclick="prof('${e.mid}')"><td>${esc(m?m.name:'')}</td><td>${fmt(e.date)}</td><td class="stars">${stars(e.score)}</td><td>${esc(e.note)}</td><td>${esc(e.by)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">لا توجد تقييمات. افتح ملف أي فرد وأضف تقييماً.</div>'}</div></div>`}
+
+// ================= الإداريات
+function units(){const ms=myMembers();$('#v').innerHTML=hd('الإداريات','إحصائيات كل إدارية',me.admin?'<button class="btn" onclick="uadd()">+ إدارية جديدة</button>':'')+`<div class="grid c3">${myUnits().map(u=>{const x=ms.filter(m=>m.unit===u),rs=x.map(rate).filter(v=>v!==null),a=rs.length?Math.round(rs.reduce((p,c)=>p+c,0)/rs.length):null;return`<div class="fc"><h4>${ic('bld')}${esc(u)}</h4><div class="kv" style="margin:0"><div><small>مجاهدون</small><b>${x.filter(m=>m.type==='مجاهد').length}</b></div><div><small>أبناء</small><b>${x.filter(m=>m.type!=='مجاهد').length}</b></div><div><small>معدل الحضور</small>${rt(a)}</div><div><small>منقطعون</small><b>${x.filter(m=>m.status==='منقطع').length}</b></div></div>${me.admin?`<button class="btn red sm" style="margin-top:10px" onclick="udel('${esc(u)}')">حذف</button>`:''}</div>`}).join('')}</div>`}
+function uadd(){const n=prompt('اسم الإدارية:');if(n&&n.trim())run(()=>api('POST','/units',{name:n.trim()}))}
+function udel(n){if(confirm('حذف الإدارية؟'))run(()=>api('DELETE','/units/'+encodeURIComponent(n)))}
+
+// ================= التقارير والاستيراد
+function rep(){$('#v').innerHTML=hd('التقارير والاستيراد','تصدير الملفات واستيراد البيانات')+`<div class="grid c3"><div class="fc"><h4>${ic('file')}ملف Excel شامل</h4><p style="color:var(--mut);margin-bottom:12px">الأفراد، الحضور، التقييمات، الإداريات، العوائل في ملف واحد.</p><button class="btn" onclick="xl()">تصدير Excel</button></div>
+ <div class="fc"><h4>${ic('alert')}تقرير الغياب</h4><p style="color:var(--mut);margin-bottom:12px">الأفراد الذين غابوا 3 نشاطات متتالية أو أقل من 50% حضور.</p><button class="btn gold" onclick="xlAbs()">تصدير Excel</button></div>
+ <div class="fc"><h4>${ic('file')}تقرير Word رسمي</h4><select id="rw" style="margin-bottom:10px"><option value="">كل الإداريات</option>${myUnits().map(u=>`<option>${esc(u)}</option>`).join('')}</select><button class="btn" onclick="wd()">تصدير Word</button> <button class="btn ghost" onclick="window.print()">طباعة</button></div></div>
+ ${can('add')?`<div class="card" style="margin-top:18px"><h3>استيراد أفراد من Excel</h3><p style="color:var(--mut);margin-bottom:12px">الأعمدة: الاسم، الصنف (مجاهد / ابن مجاهد)، الإدارية، العنوان، الهاتف، تاريخ الانتماء. حتى 500 صف في المرة، والإداريات يجب أن تكون موجودة مسبقاً.</p><button class="btn ghost" onclick="tpl()">تنزيل القالب</button> <input type="file" id="imf" accept=".xlsx,.xls,.csv" style="display:inline-block;width:auto" onchange="imp(this.files[0])"></div>`:''}`}
+function tpl(){if(!window.XLSX)return toast('تحتاج اتصالاً بالإنترنت');const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([{'الاسم':'مثال','الصنف':'مجاهد','الإدارية':myUnits()[0]||'','العنوان':'بغداد','الهاتف':'0770','تاريخ الانتماء':'2015-01-01'}]),'قالب');XLSX.writeFile(wb,'template.xlsx')}
+async function imp(f){if(!f||!window.XLSX)return;const d=v=>typeof v==='number'?new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10):(String(v||'').match(/^\d{4}-\d{2}-\d{2}/)||[''])[0];
+ const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]).slice(0,500).map(r=>({name:r['الاسم'],type:r['الصنف'],unit:r['الإدارية'],addr:r['العنوان'],phone:r['الهاتف'],join:d(r['تاريخ الانتماء'])}));
+ try{const r=await api('POST','/members/bulk',{rows});await load();toast(`تم استيراد ${r.added} وتخطي ${r.skipped}`);rep()}catch(e){toast(e.message)}}
+const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()};
+function xl(){if(!window.XLSX)return toast('مكتبة Excel تحتاج اتصالاً بالإنترنت');const ms=myMembers(),wb=XLSX.utils.book_new(),A=[],ids=new Set(ms.map(m=>m.id));
+ db.acts.forEach(a=>ms.filter(m=>a.unit==='الكل'||m.unit===a.unit).forEach(m=>{const r=(db.att[a.id]||{})[m.id];A.push({'النشاط':a.name,'التاريخ':a.date,'الاسم':m.name,'الإدارية':m.unit,'الحالة':r===1?'حاضر':r===0?'غائب':'غير مسجل'})}));
+ const S=(d,n)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.length?d:[{}]),n);
+ S(ms.map(m=>({'الاسم':m.name,'الصنف':m.type,'الإدارية':m.unit,'الحالة':m.status,'الصفة':m.role,'الهاتف':m.phone,'العنوان':m.addr,'تاريخ الانتماء':m.join,'تاريخ انتماء الوالد':m.fjoin,'الوالد':(M(m.fid)||{}).name||'','التقييم':m.rate,'نسبة الحضور %':rate(m)??'','ملاحظات':m.note})),'الأفراد');S(A,'الحضور');
+ S(db.evals.filter(e=>ids.has(e.mid)).map(e=>({'الفرد':(M(e.mid)||{}).name,'التاريخ':e.date,'التقييم':e.score,'الملاحظة':e.note,'المُقيِّم':e.by})),'التقييمات');
+ S(myUnits().map(u=>({'الإدارية':u,'مجاهدون':ms.filter(m=>m.unit===u&&m.type==='مجاهد').length,'أبناء':ms.filter(m=>m.unit===u&&m.type!=='مجاهد').length})),'الإداريات');
+ S(ms.filter(m=>m.type==='مجاهد').map(f=>({'المجاهد':f.name,'الإدارية':f.unit,'عدد الأبناء':ms.filter(x=>x.fid===f.id).length,'الأبناء':ms.filter(x=>x.fid===f.id).map(x=>x.name).join('، ')})),'العوائل');
+ wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,'badr-report.xlsx')}
+function xlAbs(){if(!window.XLSX)return toast('تحتاج اتصالاً بالإنترنت');const l=myMembers().filter(m=>streak(m)>=3||(rate(m)!==null&&rate(m)<50)).map(m=>({'الاسم':m.name,'الإدارية':m.unit,'الهاتف':m.phone,'نسبة الحضور %':rate(m),'غياب متتالٍ':streak(m)})),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(l.length?l:[{}]),'الغياب');wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,'absence-report.xlsx')}
+function wd(){const u=$('#rw').value,ms=myMembers().filter(m=>!u||m.unit===u),mj=ms.filter(m=>m.type==='مجاهد').length,rs=ms.map(rate).filter(v=>v!==null);
+ const h=`<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;direction:rtl}h1{color:#0e5b33;text-align:center}h2{color:#0e5b33;border-bottom:2px solid #c19a3b}table{border-collapse:collapse;width:100%}th{background:#0e5b33;color:#fff}td,th{border:1px solid #999;padding:5px;text-align:right;font-size:11pt}</style></head><body><h1>منظمة بدر – تقرير تنظيمات بغداد</h1><p style="text-align:center">${esc(u||'كل الإداريات')} — ${new Date().toLocaleDateString('ar-IQ')}</p>
+ <h2>ملخص</h2><p>إجمالي الأفراد: <b>${ms.length}</b> — مجاهدون: ${mj} — أبناء: ${ms.length-mj} — معدل الحضور: ${rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length)+'%':'—'}</p>
+ <h2>حسب الإدارية</h2><table><tr><th>الإدارية</th><th>مجاهدون</th><th>أبناء</th><th>منقطعون</th></tr>${myUnits().filter(x=>!u||x===u).map(x=>`<tr><td>${esc(x)}</td><td>${ms.filter(m=>m.unit===x&&m.type==='مجاهد').length}</td><td>${ms.filter(m=>m.unit===x&&m.type!=='مجاهد').length}</td><td>${ms.filter(m=>m.unit===x&&m.status==='منقطع').length}</td></tr>`).join('')}</table>
+ <h2>سجل الأفراد</h2><table><tr><th>الاسم</th><th>الصنف</th><th>الإدارية</th><th>الهاتف</th><th>الانتماء</th><th>انتماء الوالد</th><th>الحالة</th><th>التقييم</th><th>الحضور</th></tr>${ms.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.type}</td><td>${esc(m.unit)}</td><td>${esc(m.phone)}</td><td>${esc(m.join)}</td><td>${esc(m.fjoin)}</td><td>${esc(m.status)}</td><td>${m.rate}/5</td><td>${rate(m)??'—'}</td></tr>`).join('')}</table></body></html>`;dl(new Blob(['\ufeff'+h],{type:'application/msword'}),'badr-report.doc')}
+
+// ================= المستخدمون
+function usr(){$('#v').innerHTML=hd('المستخدمون والصلاحيات','حسابات الموظفين وما يُسمح لهم به','<button class="btn" onclick="uform()">+ موظف جديد</button>')+`<div class="card tw"><table><thead><tr><th>الموظف</th><th>المستخدم</th><th>الصلاحيات</th><th>الإداريات</th><th></th></tr></thead><tbody>${db.users.map(u=>`<tr><td><div class="who"><span class="av s">${esc(ini(u.name))}</span>${esc(u.name)}</div></td><td>${esc(u.u)}</td><td>${u.admin?'<span class="tag g">كل الصلاحيات</span>':u.perms.map(p=>`<span class="tag">${PERMS[p]}</span>`).join(' ')||'عرض فقط'}</td><td>${u.units.length?esc(u.units.join('، ')):'الكل'}</td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="uform('${u.id}')">تعديل</button> ${u.id===me.id?'':`<button class="btn red sm" onclick="uddel('${u.id}')">حذف</button>`}</td></tr>`).join('')}</tbody></table></div>`}
+function uform(id){const u=db.users.find(x=>x.id===id)||{perms:[],units:[],name:'',u:''};
+ $('#dlg').innerHTML=`<h3>${id?'تعديل موظف':'موظف جديد'}</h3><div class="g2"><div><label>الاسم</label><input id="u_n" value="${esc(u.name)}"></div><div><label>اسم المستخدم</label><input id="u_u" value="${esc(u.u)}"></div></div><label>كلمة المرور ${id?'(اتركها فارغة بلا تغيير)':''}</label><input id="u_p" type="password">
+ <label>الصلاحيات (بدونها: عرض فقط)</label><div class="perm">${Object.entries(PERMS).filter(([k])=>k!=='usr'||me.admin).map(([k,v])=>`<label><input type="checkbox" class="up" value="${k}" ${u.perms.includes(k)?'checked':''}>${v}</label>`).join('')}</div>
+ <label>الإداريات المسموح بها (بدون اختيار = الكل)</label><div class="perm">${db.units.map(x=>`<label><input type="checkbox" class="uu" value="${esc(x)}" ${u.units.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div><div style="display:flex;gap:8px;margin-top:18px"><button class="btn" onclick="usave('${id||''}')">حفظ</button><button class="btn ghost" onclick="$('#dlg').close()">إلغاء</button></div>`;$('#dlg').showModal()}
+function usave(id){const n=$('#u_n').value.trim(),un=$('#u_u').value.trim(),p=$('#u_p').value;if(!n||!un||(!id&&p.length<6))return toast('أكمل الحقول (كلمة المرور 6 أحرف فأكثر)');
+ run(()=>api(id?'PUT':'POST','/users'+(id?'/'+id:''),{name:n,u:un,p,perms:[...document.querySelectorAll('.up:checked')].map(x=>x.value),units:[...document.querySelectorAll('.uu:checked')].map(x=>x.value)}),()=>{$('#dlg').close();toast('تم الحفظ');usr()})}
+function uddel(id){if(confirm('حذف المستخدم؟'))run(()=>api('DELETE','/users/'+id),usr)}
+
+// ================= سجل العمليات والإعدادات
+function log(){$('#v').innerHTML=hd('سجل العمليات','آخر 150 عملية على النظام')+`<div class="card tw"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody>${db.logs.map(l=>`<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString('ar-IQ')}</td><td>${esc(l.u)}</td><td><span class="tag">${esc(l.act)}</span></td><td>${esc(l.d)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">لا توجد عمليات</td></tr>'}</tbody></table></div>`}
+function set(){$('#v').innerHTML=hd('الإعدادات','حسابك والنسخ الاحتياطي')+`<div class="grid c2"><div class="card"><h3>تغيير كلمة المرور</h3><label>الحالية</label><input id="p0" type="password"><label>الجديدة (6 أحرف فأكثر)</label><input id="p1" type="password"><br><br><button class="btn" onclick="chpw()">تحديث</button></div>
+ ${me.admin?`<div class="card"><h3>نسخة احتياطية</h3><p style="color:var(--mut);margin-bottom:12px">تنزيل كل البيانات بصيغة JSON للاحتفاظ بها في مكان آمن.</p><button class="btn gold" onclick="dl(new Blob([JSON.stringify({...db,users:undefined,logs:undefined})],{type:'application/json'}),'backup-'+new Date().toISOString().slice(0,10)+'.json')">تنزيل النسخة</button></div>`:''}</div>`}
+async function chpw(){try{await api('POST','/password',{old:$('#p0').value,new:$('#p1').value});toast('تم تغيير كلمة المرور');$('#p0').value=$('#p1').value=''}catch(e){toast(e.message)}}
+</script>
+</body>
+</html>
