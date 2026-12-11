@@ -156,3 +156,19 @@ create table if not exists app_settings (
   updated_at timestamptz default now()
 );
 alter table app_settings enable row level security;
+
+-- ====== الإصدار 6: طلبات الأعضاء إلى الجهات والوزارات (نص + حتى 3 صور) — آمن للتشغيل أكثر من مرة ======
+create table if not exists member_requests (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null references members(id) on delete cascade,
+  target text not null,                    -- الجهة أو الوزارة الموجَّه إليها الطلب
+  body text not null,                      -- النص التوضيحي
+  imgs int not null default 0,             -- عدد الصور (0-3) في التخزين: requests/<id>/<n>.jpg
+  status text not null default 'جديد' check (status in ('جديد','قيد المعالجة','منجز','مرفوض')),
+  note text default '',                    -- ملاحظة الموظف (تظهر للعضو)
+  handled_by text default '',
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+alter table member_requests enable row level security;
+create index if not exists idx_req_member on member_requests(member_id, created_at desc);
