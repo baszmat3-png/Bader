@@ -1,7 +1,7 @@
 const path = require('path');
 const express = require('express'), helmet = require('helmet'), rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs'), jwt = require('jsonwebtoken');
-const { createClient } = require('@supabase/supabase-js');
+const { createClient } = require('@supabase/supabase-js'), crypto = require('crypto');
 
 const { SUPABASE_URL, SUPABASE_SERVICE_KEY, JWT_SECRET, ADMIN_PASSWORD } = process.env;
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !JWT_SECRET) { console.error('متغيرات البيئة ناقصة'); process.exit(1); }
@@ -9,13 +9,14 @@ const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSes
 const PERMS = ['add', 'edit', 'del', 'att', 'rep', 'usr', 'crs', 'docs'];
 const DOCS = { id_front: 1, id_back: 1, res_front: 1, res_back: 1, passport: 1, photo: 1 }, BUCKET = 'member-docs';
 sb.storage.createBucket(BUCKET, { public: false }).then(() => {}, () => {}); // خاص: الوصول عبر روابط موقّعة مؤقتة فقط
+const LINK_DAYS = 14, MAX_FAILS = 5, MS = JWT_SECRET + ':member'; // رابط العضو: مدته، المحاولات الخاطئة المسموحة، وسر توقيع منفصل عن جلسات الموظفين
 
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 const j200 = express.json({ limit: '200kb' }), j3m = express.json({ limit: '3mb' });
-app.use((q, s, n) => /^\/api\/members\/[^/]+\/docs\//.test(q.path) ? n() : j200(q, s, n));
-const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة' };
+app.use((q, s, n) => /^\/api\/(members\/[^/]+|m)\/docs\//.test(q.path) ? n() : j200(q, s, n));
+const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة', 'POST /mlinks': 'إنشاء رابط عضو', 'DELETE /mlinks': 'إلغاء رابط عضو' };
 app.use('/api', (q, s, n) => {
   if (q.method !== 'GET') s.on('finish', () => {
     const a = q.path.split('/')[3] === 'docs' ? ({ POST: 'رفع مستمسك', DELETE: 'حذف مستمسك' })[q.method] : ACT[q.method + ' /' + q.path.split('/')[1]];
@@ -24,6 +25,8 @@ app.use('/api', (q, s, n) => {
   n();
 });
 app.use('/api/login', rateLimit({ windowMs: 15 * 60e3, max: 15, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
+app.use('/api/m/verify', rateLimit({ windowMs: 15 * 60e3, max: 20, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
+app.use('/api/m', rateLimit({ windowMs: 15 * 60e3, max: 300, message: { error: 'طلبات كثيرة، حاول لاحقاً' } }), (q, s, n) => { s.set('Cache-Control', 'no-store'); n(); });
 app.use(express.static(path.join(__dirname, 'public')));
 
 const A = fn => (q, s) => fn(q, s).catch(e => { console.error(e); s.status(500).json({ error: 'خطأ في الخادم' }); });
@@ -66,15 +69,16 @@ app.get('/api/data', auth(), A(async (q, s) => {
   const users = (q.u.is_admin || q.u.perms.includes('usr')) ? ok(await sb.from('app_users').select('*').order('created_at')).map(pub) : [];
   const logs = q.u.is_admin ? ok(await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(150)).map(l => ({ at: l.at, u: l.user_name, act: l.action, d: l.detail })) : [];
   // قسم الدورات: إن لم يُشغَّل الإصدار 3 من schema.sql تبقى بقية المنصة تعمل
-  let courses = [], teachers = [], subjects = [], cevals = [];
+  let courses = [], teachers = [], subjects = [], cevals = [], cregs = [];
   if (q.u.is_admin || q.u.perms.includes('crs')) try {
     courses = ok(await sb.from('courses').select('*').order('created_at', { ascending: false })).map(c => ({ id: c.id, name: c.name, date: c.date || '' }));
     teachers = ok(await sb.from('teachers').select('*').order('name'));
     subjects = ok(await sb.from('subjects').select('*').order('name'));
     cevals = (await all(() => sb.from('course_evals').select('*').order('created_at'))).filter(e => mset.has(e.member_id))
       .map(e => ({ id: e.id, cid: e.course_id, tid: e.teacher_id, sid: e.subject_id, mid: e.member_id, r: e.ratings || [], learned: e.learned || [], suggest: e.suggest || [], rec: e.recommend, why: e.why, by: e.by_name }));
+    cregs = (await all(() => sb.from('course_regs').select('*').order('created_at'))).filter(e => mset.has(e.member_id)).map(e => ({ cid: e.course_id, mid: e.member_id }));
   } catch (e) { console.error('الدورات:', e.message || e); }
-  s.json({ units, members, acts, att, users, evals, logs, courses, teachers, subjects, cevals });
+  s.json({ units, members, acts, att, users, evals, logs, courses, teachers, subjects, cevals, cregs });
 }));
 
 // ---- الأفراد
@@ -112,24 +116,118 @@ app.post('/api/members/bulk', auth('add'), A(async (q, s) => {
 // ---- المستمسكات (صور الهوية والسكن والجواز والصورة الشخصية) — مخزنة بشكل خاص
 const DOC = auth('docs');
 const docMember = async (q, s) => { const { data: m } = await sb.from('members').select('unit,name').eq('id', q.params.id).maybeSingle(); if (!m || !inScope(q.u, m.unit)) { fail(s, 403, 'غير مسموح'); return null; } q.ln = m.name; return m; };
+const audit = (user, action, detail) => sb.from('audit_log').insert({ user_name: user, action, detail: String(detail || '').slice(0, 120) }).then(() => {}, () => {});
+async function docUrls(id) { // روابط موقّتة (10 دقائق) لصور العضو
+  const { data: files } = await sb.storage.from(BUCKET).list(id), out = {};
+  for (const f of files || []) { const k = f.name.replace(/\.jpg$/, ''); if (!Object.hasOwn(DOCS, k)) continue; const { data } = await sb.storage.from(BUCKET).createSignedUrl(id + '/' + f.name, 600); if (data) out[k] = data.signedUrl; }
+  return out;
+}
+async function docSave(id, kind, img) { // يعيد رسالة الخطأ أو null عند النجاح
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(img || '')); if (!m) return 'صورة غير صالحة';
+  const buf = Buffer.from(m[1], 'base64'); if (buf.length > 2.5e6) return 'الصورة كبيرة جداً';
+  if (buf[0] !== 0xFF || buf[1] !== 0xD8) return 'صورة غير صالحة';
+  const r = await sb.storage.from(BUCKET).upload(id + '/' + kind + '.jpg', buf, { contentType: 'image/jpeg', upsert: true });
+  return r.error ? 'تعذر الرفع' : null;
+}
 app.get('/api/members/:id/docs', DOC, A(async (q, s) => {
   if (!(await docMember(q, s))) return;
-  const { data: files } = await sb.storage.from(BUCKET).list(q.params.id), out = {};
-  for (const f of files || []) { const k = f.name.replace(/\.jpg$/, ''); if (!DOCS[k]) continue; const { data } = await sb.storage.from(BUCKET).createSignedUrl(q.params.id + '/' + f.name, 600); if (data) out[k] = data.signedUrl; }
-  s.json(out);
+  audit(q.u.name, 'عرض مستمسكات', q.ln);
+  s.json(await docUrls(q.params.id));
 }));
 app.post('/api/members/:id/docs/:kind', DOC, j3m, A(async (q, s) => {
   if (!DOCS[q.params.kind]) return fail(s, 400, 'نوع غير صالح');
   if (!(await docMember(q, s))) return;
-  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String((q.body || {}).img || '')); if (!m) return fail(s, 400, 'صورة غير صالحة');
-  const buf = Buffer.from(m[1], 'base64'); if (buf.length > 2.5e6) return fail(s, 400, 'الصورة كبيرة جداً');
-  const r = await sb.storage.from(BUCKET).upload(q.params.id + '/' + q.params.kind + '.jpg', buf, { contentType: 'image/jpeg', upsert: true });
-  if (r.error) return fail(s, 400, 'تعذر الرفع'); s.json({ ok: 1 });
+  const e = await docSave(q.params.id, q.params.kind, (q.body || {}).img); if (e) return fail(s, 400, e); s.json({ ok: 1 });
 }));
 app.delete('/api/members/:id/docs/:kind', DOC, A(async (q, s) => {
   if (!DOCS[q.params.kind]) return fail(s, 400, 'نوع غير صالح');
   if (!(await docMember(q, s))) return;
   await sb.storage.from(BUCKET).remove([q.params.id + '/' + q.params.kind + '.jpg']); s.json({ ok: 1 });
+}));
+
+// ---- رابط العضو الخاص (public/member.html#الرمز)
+// الرمز عشوائي طويل يُحفظ مجزّأً (SHA-256) فقط، ولا يُعرض إلا لحظة إنشائه. يُفتح بآخر 4 أرقام من هاتف العضو، وله مدة ومحاولات محدودة.
+const hashT = t => crypto.createHash('sha256').update(String(t || '')).digest('hex');
+const last4 = p => String(p || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '').slice(-4); // يقبل الأرقام العربية والفارسية
+const linkMember = async (q, s) => { const { data: m } = await sb.from('members').select('unit,name,phone').eq('id', q.params.id).maybeSingle(); if (!m || !inScope(q.u, m.unit)) { fail(s, 403, 'غير مسموح'); return null; } q.ln = m.name; return m; };
+app.get('/api/mlinks/:id', auth('edit'), A(async (q, s) => {
+  if (!(await linkMember(q, s))) return;
+  const { data: l } = await sb.from('member_links').select('expires_at,fails').eq('member_id', q.params.id).maybeSingle();
+  s.json(l ? { exists: true, exp: l.expires_at, locked: l.fails >= MAX_FAILS } : { exists: false });
+}));
+app.post('/api/mlinks/:id', auth('edit'), A(async (q, s) => { // إنشاء أو تجديد (الرابط السابق يبطل)
+  const m = await linkMember(q, s); if (!m) return;
+  if (last4(m.phone).length < 4) return fail(s, 400, 'سجّل رقم هاتف العضو (4 أرقام على الأقل) قبل إنشاء الرابط');
+  const t = crypto.randomBytes(32).toString('base64url'), exp = new Date(Date.now() + LINK_DAYS * 864e5).toISOString();
+  ok(await sb.from('member_links').upsert({ member_id: q.params.id, token_hash: hashT(t), expires_at: exp, fails: 0, created_by: q.u.name, created_at: new Date().toISOString() }, { onConflict: 'member_id' }));
+  s.json({ t, exp });
+}));
+app.delete('/api/mlinks/:id', auth('edit'), A(async (q, s) => {
+  if (!(await linkMember(q, s))) return;
+  ok(await sb.from('member_links').delete().eq('member_id', q.params.id)); s.json({ ok: 1 });
+}));
+
+// جلسة العضو: تُمنح بعد التحقق، وتُفحص من القاعدة في كل طلب (الإلغاء والانتهاء والقفل تسري فوراً)
+const mauth = async (q, s, n) => {
+  try {
+    const t = jwt.verify((q.headers.authorization || '').slice(7), MS);
+    const { data: l } = await sb.from('member_links').select('*').eq('id', t.l).maybeSingle();
+    if (!l || new Date(l.expires_at) < new Date() || l.fails >= MAX_FAILS) return fail(s, 401, 'انتهت الجلسة أو الرابط');
+    const { data: m } = await sb.from('members').select('name').eq('id', l.member_id).maybeSingle();
+    if (!m) return fail(s, 401, 'انتهت الجلسة أو الرابط');
+    q.l = l; q.mn = m.name + ' (عضو)'; n();
+  } catch (e) { fail(s, 401, 'انتهت الجلسة'); }
+};
+app.post('/api/m/verify', A(async (q, s) => {
+  const { t, p } = q.body || {};
+  const { data: l } = await sb.from('member_links').select('*').eq('token_hash', hashT(t)).maybeSingle();
+  if (!l || new Date(l.expires_at) < new Date()) return fail(s, 404, 'الرابط غير صالح أو منتهي. اطلب رابطاً جديداً من الموظف');
+  const n = ok(await sb.rpc('member_link_fail', { lid: l.id })); // يُحتسب الخطأ قبل المقارنة وبشكل ذرّي، فلا تنفع الطلبات المتوازية
+  if (n > MAX_FAILS) return fail(s, 423, 'تم قفل الرابط بعد محاولات خاطئة. اطلب رابطاً جديداً من الموظف');
+  const { data: m } = await sb.from('members').select('phone,name').eq('id', l.member_id).maybeSingle(), d = last4(m && m.phone);
+  if (d.length < 4 || last4(p) !== d) {
+    if (n === MAX_FAILS) audit('النظام', 'قفل رابط عضو', m && m.name);
+    return fail(s, 401, n >= MAX_FAILS ? 'تم قفل الرابط بعد محاولات خاطئة. اطلب رابطاً جديداً من الموظف' : 'الأرقام غير صحيحة. المحاولات المتبقية: ' + (MAX_FAILS - n));
+  }
+  ok(await sb.from('member_links').update({ fails: 0 }).eq('id', l.id));
+  audit(m.name + ' (عضو)', 'دخول عبر رابط العضو', '');
+  s.json({ token: jwt.sign({ l: l.id }, MS, { expiresIn: '2h' }) });
+}));
+app.get('/api/m/me', mauth, A(async (q, s) => {
+  const { data: m } = await sb.from('members').select('name,phone,addr,job,education,unit,status').eq('id', q.l.member_id).maybeSingle();
+  const evals = ok(await sb.from('evaluations').select('date,score,note').eq('member_id', q.l.member_id).order('date', { ascending: false }).limit(100));
+  s.json({ name: m.name, phone: m.phone || '', addr: m.addr || '', job: m.job || '', edu: m.education || '', unit: m.unit, exp: q.l.expires_at, evals });
+}));
+app.put('/api/m/me', mauth, A(async (q, s) => { // يعدّل بياناته فقط
+  const b = q.body || {}, o = { name: String(b.name || '').trim().slice(0, 120), phone: String(b.phone || '').trim().slice(0, 30), addr: String(b.addr || '').trim().slice(0, 300), job: String(b.job || '').trim().slice(0, 80), education: String(b.edu || '').trim().slice(0, 120) };
+  if (!o.name) return fail(s, 400, 'اكتب اسمك');
+  if (last4(o.phone).length < 4) return fail(s, 400, 'رقم الهاتف غير صالح (يلزم 4 أرقام على الأقل)');
+  ok(await sb.from('members').update(o).eq('id', q.l.member_id));
+  audit(q.mn, 'تحديث بيانات العضو', o.name); s.json({ ok: 1 });
+}));
+app.get('/api/m/docs', mauth, A(async (q, s) => s.json(await docUrls(q.l.member_id))));
+app.post('/api/m/docs/:kind', mauth, j3m, A(async (q, s) => {
+  if (!Object.hasOwn(DOCS, q.params.kind)) return fail(s, 400, 'نوع غير صالح');
+  const e = await docSave(q.l.member_id, q.params.kind, (q.body || {}).img); if (e) return fail(s, 400, e);
+  audit(q.mn, 'رفع مستمسك', q.params.kind); s.json({ ok: 1 });
+}));
+// الدورات: التقديم مفتوح للدورة التي لم يمضِ تاريخها (أو بلا تاريخ)
+const openC = c => !c.date || c.date >= new Date().toISOString().slice(0, 10);
+app.get('/api/m/courses', mauth, A(async (q, s) => {
+  const cs = ok(await sb.from('courses').select('*').order('date', { ascending: false })), mine = new Set(ok(await sb.from('course_regs').select('course_id').eq('member_id', q.l.member_id)).map(r => r.course_id));
+  s.json(cs.map(c => ({ id: c.id, name: c.name, date: c.date || '', open: openC(c), applied: mine.has(c.id) })));
+}));
+app.post('/api/m/courses/:id', mauth, A(async (q, s) => {
+  const { data: c } = await sb.from('courses').select('id,name,date').eq('id', q.params.id).maybeSingle();
+  if (!c || !openC(c)) return fail(s, 400, 'التقديم على هذه الدورة مغلق');
+  ok(await sb.from('course_regs').upsert({ course_id: c.id, member_id: q.l.member_id }, { onConflict: 'course_id,member_id', ignoreDuplicates: true }));
+  audit(q.mn, 'تقديم على دورة', c.name); s.json({ ok: 1 });
+}));
+app.delete('/api/m/courses/:id', mauth, A(async (q, s) => {
+  const { data: c } = await sb.from('courses').select('id,name,date').eq('id', q.params.id).maybeSingle();
+  if (!c || !openC(c)) return fail(s, 400, 'لا يمكن إلغاء التقديم بعد انتهاء الدورة');
+  ok(await sb.from('course_regs').delete().eq('course_id', c.id).eq('member_id', q.l.member_id));
+  audit(q.mn, 'إلغاء تقديم على دورة', c.name); s.json({ ok: 1 });
 }));
 
 // ---- الإداريات (للمدير فقط)
