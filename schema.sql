@@ -122,3 +122,28 @@ create index if not exists idx_ceval_member on course_evals(member_id);
 alter table members add column if not exists birth_date date;
 alter table members add column if not exists job text default '';
 alter table members add column if not exists education text default '';
+
+-- ====== الإصدار 4: رابط العضو الخاص + التقديم على الدورات (آمن للتشغيل أكثر من مرة) ======
+create table if not exists member_links (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null unique references members(id) on delete cascade, -- رابط واحد لكل عضو، والتجديد يستبدله
+  token_hash text unique not null,                                         -- SHA-256 للرمز، والرمز نفسه لا يُحفظ
+  expires_at timestamptz not null,
+  fails int not null default 0,                                            -- محاولات التحقق الخاطئة، ويُقفل الرابط عند 5
+  created_by text default '',
+  created_at timestamptz default now()
+);
+create table if not exists course_regs (
+  course_id uuid not null references courses(id) on delete cascade,
+  member_id uuid not null references members(id) on delete cascade,
+  created_at timestamptz default now(),
+  primary key (course_id, member_id)
+);
+alter table member_links enable row level security;
+alter table course_regs enable row level security;
+-- زيادة عدّاد الأخطاء بشكل ذرّي (تمنع تخمين الأرقام بطلبات متوازية). تُستدعى من الخادم فقط.
+create or replace function member_link_fail(lid uuid) returns int language sql as $$
+  update member_links set fails = fails + 1 where id = lid returning fails;
+$$;
+revoke all on function member_link_fail(uuid) from public, anon, authenticated;
+grant execute on function member_link_fail(uuid) to service_role;

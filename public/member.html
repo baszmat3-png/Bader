@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ملفي – منظمة بدر</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a3a24">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14211a;--mut:#5b6c62;--paper:#eaf0e9;--sheet:#fff;--g1:#0a3a24;--g2:#0f6137;--g3:#e1efe5;--gold:#c19a3b;--goldink:#76560f;--gold3:#f6eed8;--red:#a8352b;--red3:#f8e2df;--line:#dde4db;--field:#f6f9f5;--sh:0 -10px 40px #0a3a2418}
+@media(prefers-color-scheme:dark){:root{--ink:#e8f0ea;--mut:#95a99d;--paper:#08100c;--sheet:#101c15;--g3:#173325;--g2:#25894f;--gold3:#2c2714;--goldink:#e2c068;--red3:#3a1b18;--red:#e0766c;--line:#223228;--field:#0c1711;--sh:0 -10px 40px #0008}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font-family:"IBM Plex Sans Arabic",Tajawal,Tahoma,sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.75;-webkit-text-size-adjust:100%}
+h1,h2,.display{font-family:"Reem Kufi","IBM Plex Sans Arabic",Tahoma,sans-serif;font-weight:700;line-height:1.35}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:680px;margin-inline:auto}
+/* ---------- بوابة الدخول ---------- */
+.pat{background-color:var(--g1);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23c19a3b' stroke-opacity='.34'%3E%3Crect x='14' y='14' width='28' height='28'/%3E%3Crect x='14' y='14' width='28' height='28' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");color:#fff}
+#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 18px}
+.gcard{width:100%;max-width:400px;background:var(--sheet);color:var(--ink);border-radius:28px;padding:30px 24px 26px;box-shadow:0 30px 70px #0007}
+.org{font-size:13px;color:var(--goldink);font-weight:600}
+.gcard h1{font-size:28px;color:var(--g2);margin:4px 0 6px}
+.lead{color:var(--mut);font-size:15px;margin-bottom:16px}
+label{display:block;font-size:14px;font-weight:500;color:var(--mut);margin:16px 0 6px}
+input[type=text],input[type=tel]{width:100%;height:52px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--field)}
+input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
+#gd{height:64px;font-size:30px;letter-spacing:.55em;text-align:center;direction:ltr;font-weight:600;padding-inline-start:.55em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}.btn[disabled]{opacity:.55;cursor:default}
+.btn.ghost{background:transparent;color:var(--g2);border:1.5px solid var(--line)}.btn.ghost:hover{border-color:var(--g2);filter:none}
+.btn.sm{min-height:42px;padding:0 16px;font-size:15px}.btn.full{width:100%;margin-top:18px;min-height:54px}
+.err{color:var(--red);font-size:14px;min-height:24px;margin-top:10px}
+/* ---------- الترويسة: بطاقة العضو ---------- */
+.hero{position:relative;padding:calc(12px + env(safe-area-inset-top)) 18px 46px;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a3a2400 30%,var(--g1) 96%)}
+.hero>*{position:relative}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#e8d8a6}
+.out{background:#ffffff14;border:1px solid #ffffff3a;color:#fff;border-radius:10px;padding:2px 14px;min-height:36px;cursor:pointer;font-size:14px}
+.hero h1{font-size:26px;margin:14px 0 8px;text-wrap:balance}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#ffffff1c;border:1px solid #ffffff30;border-radius:999px;padding:1px 14px;font-size:14px}.chip.g{background:#c19a3b26;border-color:#c19a3b66;color:#f3e3b0}
+.prog{margin-top:16px}
+.pt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:#cfe0d5;margin-bottom:8px}.pt b{font-size:18px;color:#fff;font-family:"Reem Kufi",sans-serif}
+.bar{height:10px;border-radius:99px;background:#ffffff22;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e1bd5a,#c19a3b);border-radius:99px;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.nx{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:14.5px;color:#eaf2ec;line-height:1.5}
+.nx button{flex:none;background:var(--gold);color:#241a04;border:0;border-radius:10px;min-height:38px;padding:0 14px;font-weight:600;font-size:14px;cursor:pointer}
+/* ---------- الصفحة ---------- */
+.sheet{position:relative;margin-top:-26px;background:var(--sheet);border-radius:30px 30px 0 0;padding:28px 20px 130px;box-shadow:var(--sh);min-height:62vh}
+.sheet h2{font-size:24px;color:var(--g2);margin-bottom:4px}
+.sheet .lead{margin-bottom:6px}
+.hint{font-size:13.5px;color:var(--mut);margin-top:12px}
+.avg{display:flex;align-items:center;gap:14px;margin:16px 0 6px;padding:14px 0;border-block:1px solid var(--line)}
+.avg b{font-family:"Reem Kufi",sans-serif;font-size:34px;color:var(--g2);line-height:1}
+.stars{color:var(--gold);letter-spacing:2px;white-space:nowrap}.stars.big{font-size:22px}
+.list{list-style:none;padding:0}
+.list li{padding:16px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.r1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.r1 small,.crow small{color:var(--mut);font-size:14px;display:block}
+.list p{margin-top:6px;color:var(--ink)}
+.empty{text-align:center;padding:40px 10px;color:var(--mut)}.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.doc{border:1.5px dashed var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--field)}
+.doc.has{border-style:solid;border-color:#0f613755;background:var(--sheet)}
+.pv{height:104px;border-radius:12px;background:var(--g3);display:grid;place-items:center;color:var(--g2);overflow:hidden}.pv img{width:100%;height:100%;object-fit:cover}.pv svg{width:38px;height:38px}
+.foot{margin-top:28px;font-size:13px;color:var(--mut);text-align:center}
+.doc b{font-size:14.5px;line-height:1.4}.st{font-size:13px;color:var(--mut)}.doc.has .st{color:var(--g2);font-weight:500}
+.doc .btn{margin-top:auto;cursor:pointer}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sub{font-size:14px;color:var(--goldink);font-weight:600;margin:22px 0 0}
+.tag{display:inline-block;padding:0 12px;border-radius:99px;font-size:13.5px;background:var(--gold3);color:var(--goldink);white-space:nowrap;font-weight:500}.tag.g{background:var(--g3);color:var(--g2)}
+.lnk{background:none;border:0;color:var(--red);cursor:pointer;font-size:14px;padding:6px 0;text-decoration:underline}
+.cact{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+/* ---------- شريط التنقل ---------- */
+.tabs{position:fixed;z-index:5;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);background:var(--sheet);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 34px #0a3a2433;padding:6px}
+.tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;border-radius:16px;padding:7px 2px 6px;color:var(--mut);cursor:pointer;font-size:13px;font-weight:500}
+.tabs button[aria-current=page]{color:var(--g2);background:var(--g3);font-weight:600}
+.tabs svg{width:22px;height:22px}
+.tabs .dot{position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:var(--gold);border:2px solid var(--sheet)}
+#toast{position:fixed;z-index:9;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--g1);color:#fff;padding:11px 20px;border-radius:14px;font-size:15px;box-shadow:0 10px 30px #0006;max-width:calc(100% - 32px);text-align:center}
+@media(min-width:720px){.hero{padding-inline:calc(50% - 322px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="gate" class="pat">
+  <div class="gcard">
+    <p class="org">أنصار الإمام المهدي (عج) – منظمة بدر</p>
+    <h1>ملفك الشخصي</h1>
+    <p class="lead">للدخول، اكتب آخر 4 أرقام من رقم هاتفك المسجّل لدى المنظمة.</p>
+    <form id="gf" autocomplete="off">
+      <label for="gd">آخر 4 أرقام من الهاتف</label>
+      <input id="gd" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-describedby="ge">
+      <div class="err" id="ge" role="alert"></div>
+      <button class="btn full" id="gb">دخول</button>
+    </form>
+  </div>
+</section>
+
+<div id="portal" hidden>
+  <header class="hero pat">
+    <div class="wrap">
+      <div class="top"><span>أنصار الإمام المهدي (عج) – منظمة بدر</span><button class="out" id="out">خروج</button></div>
+      <h1 id="hn"></h1>
+      <div class="chips"><span class="chip g" id="hu"></span></div>
+      <div class="prog">
+        <div class="pt"><span>اكتمال ملفك</span><b id="pp"></b></div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="pbar"><i id="pb"></i></div>
+        <div class="nx"><span id="nt"></span><button id="nb" hidden>أكمل الآن</button></div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap sheet" id="pane" aria-live="polite"></main>
+  <nav class="tabs" id="tabs" aria-label="أقسام ملفك"></nav>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T=decodeURIComponent(location.hash.slice(1)),S={tok:'',me:null,docs:{},courses:[],tab:'me'};
+const nd=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const fmt=d=>d?new Date(d).toLocaleDateString('ar-IQ-u-nu-latn',{year:'numeric',month:'long',day:'numeric'}):'—';
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const DK={id_front:'الهوية — الوجه',id_back:'الهوية — الظهر',res_front:'بطاقة السكن — الوجه',res_back:'بطاقة السكن — الظهر',passport:'جواز السفر',photo:'الصورة الشخصية'};
+const F=[['name','الاسم الكامل','text','name'],['phone','رقم الهاتف','tel','tel'],['addr','السكن (المنطقة والمحلة وأقرب نقطة دالة)','text','street-address'],['edu','التحصيل الدراسي','text','off'],['job','المهنة','text','off']];
+const IC={me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',ev:'M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 21l1.2-6.5L2.5 9.9 9.1 9z',docs:'M3 6h18v12H3zM7 11h5M7 14h3M16 12a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM13.5 15.5c.4-1 1.3-1.5 2.5-1.5s2.1.5 2.5 1.5',crs:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',cam:'M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z'};
+const ic=(n,w=1.8)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const TABS=[['me','بياناتي'],['ev','تقييماتي'],['docs','مستمسكاتي'],['crs','الدورات']];
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3000)}
+
+async function api(m,p,b){let r;try{r=await fetch('/api/m'+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.tok},body:b?JSON.stringify(b):undefined})}catch(e){throw new Error('تعذّر الاتصال. تحقق من الإنترنت وحاول مجدداً.')}
+ const j=await r.json().catch(()=>({}));if(r.status===401&&S.tok){S.tok='';$('#portal').hidden=true;$('#gate').hidden=false;$('#ge').textContent='انتهت جلستك. اكتب الأرقام مرة أخرى.'}
+ if(!r.ok)throw new Error(j.error||'حدث خطأ. حاول مجدداً.');return j}
+
+// ---------- الدخول ----------
+if(!T){$('#ge').textContent='هذا الرابط غير مكتمل. افتحه من الرسالة التي وصلتك كما هو.';$('#gb').disabled=true}
+$('#gf').onsubmit=async e=>{e.preventDefault();const p=nd($('#gd').value).replace(/\D/g,'');if(p.length<4){$('#ge').textContent='اكتب 4 أرقام.';return}
+ $('#gb').disabled=true;$('#ge').textContent='';
+ try{const r=await api('POST','/verify',{t:T,p});S.tok=r.token;await enter()}catch(x){$('#ge').textContent=x.message;$('#gd').select()}$('#gb').disabled=!T};
+
+async function enter(){const[me,docs,courses]=await Promise.all([api('GET','/me'),api('GET','/docs'),api('GET','/courses')]);Object.assign(S,{me,docs,courses});
+ $('#gate').hidden=true;$('#portal').hidden=false;$('#gd').value='';hero();tabs();go(next().tab)}
+
+// ---------- الترويسة والتقدّم ----------
+const miss=()=>[...F.filter(f=>!String(S.me[f[0]]||'').trim()).map(f=>({tab:'me',t:'أكمل بياناتك: '+f[1].split(' (')[0]})),...Object.keys(DK).filter(k=>!S.docs[k]).map(k=>({tab:'docs',t:'ارفع: '+DK[k]}))];
+const next=()=>miss()[0]||{tab:'ev',t:''};
+function hero(){const m=miss(),tot=F.length+Object.keys(DK).length,done=tot-m.length,pc=Math.round(done/tot*100);
+ $('#hn').textContent=S.me.name;$('#hu').textContent=S.me.unit;
+ $('#pp').textContent=done+' من '+tot;$('#pbar').setAttribute('aria-valuenow',pc);requestAnimationFrame(()=>requestAnimationFrame(()=>$('#pb').style.width=pc+'%'));
+ $('#nt').textContent=m.length?m[0].t:'ملفك مكتمل. شكراً لك.';$('#nb').hidden=!m.length;$('#nb').onclick=()=>go(m[0].tab);tabs()}
+function tabs(){const n=next();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" ${S.tab===k?'aria-current="page"':''}>${ic(k)}${l}${(k===n.tab&&miss().length)?'<i class="dot" title="بقي ما يلزم إكماله"></i>':''}</button>`).join('')}
+
+// ---------- الأقسام ----------
+async function go(k){S.tab=k;tabs();if(k==='docs'){try{S.docs=await api('GET','/docs')}catch(e){}}if(S.tab===k)render();window.scrollTo({top:0})}
+function render(){$('#pane').innerHTML=({me:pMe,ev:pEv,docs:pDocs,crs:pCrs})[S.tab]()+`<p class="foot">رابطك الخاص صالح حتى ${fmt(S.me.exp)}</p>`;if(S.tab==='me')$('#fm').onsubmit=save}
+const pMe=()=>`<h2>بياناتي</h2><p class="lead">هذه بياناتك في سجلات المنظمة. راجعها وصحّح ما يلزم ثم احفظ.</p><form id="fm">${F.map(([k,l,t,a])=>`<label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" type="${t}" autocomplete="${a}" value="${esc(S.me[k])}" ${k==='phone'?'inputmode="tel"':''}>`).join('')}<p class="hint">رقم الهاتف هو ما يُطلب منك (آخر 4 أرقام) عند فتح هذا الرابط، فاكتبه صحيحاً.</p><div class="err" id="fe" role="alert"></div><button class="btn full" id="sv">حفظ البيانات</button></form>`;
+async function save(e){e.preventDefault();const b={};F.forEach(f=>b[f[0]]=$('#f_'+f[0]).value.trim());$('#sv').disabled=true;$('#fe').textContent='';
+ try{await api('PUT','/me',b);Object.assign(S.me,b);hero();toast('تم حفظ بياناتك')}catch(x){$('#fe').textContent=x.message}$('#sv').disabled=false}
+const pEv=()=>{const l=S.me.evals,avg=l.reduce((s,e)=>s+e.score,0)/(l.length||1);
+ return`<h2>تقييماتي</h2>`+(l.length?`<div class="avg"><b>${avg.toFixed(1)}</b><div><span class="stars big">${stars(Math.round(avg))}</span><small style="display:block;color:var(--mut)">المعدل من 5، وعدد التقييمات ${l.length}</small></div></div><ul class="list">${l.map(e=>`<li><div class="r1"><span class="stars">${stars(e.score)}</span><small>${fmt(e.date)}</small></div>${e.note?`<p>${esc(e.note)}</p>`:''}</li>`).join('')}</ul>`:`<div class="empty"><b>لا توجد تقييمات بعد</b>تظهر هنا تقييماتك عندما يسجّلها مسؤولك.</div>`)};
+const pDocs=()=>`<h2>مستمسكاتي</h2><p class="lead">صوّر كل مستمسك بوضوح وإضاءة جيدة وبحوافه كاملة. تُحفظ الصور بشكل خاص ولا يطّلع عليها إلا المخوّلون في المنظمة.</p><div class="docs">${Object.keys(DK).map(k=>`<div class="doc ${S.docs[k]?'has':''}" id="dk_${k}"><div class="pv">${S.docs[k]?`<img src="${esc(S.docs[k])}" alt="${DK[k]}">`:ic('cam',1.5)}</div><b>${DK[k]}</b><span class="st">${S.docs[k]?'تم الرفع':'لم يُرفع بعد'}</span><label class="btn sm ${S.docs[k]?'ghost':''}">${S.docs[k]?'استبدال الصورة':'رفع صورة'}<input type="file" accept="image/*" hidden onchange="up('${k}',this)"></label></div>`).join('')}</div>`;
+const shrink=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const r=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};i.onerror=()=>no(new Error('الملف ليس صورة صالحة. اختر صورة بصيغة JPG أو PNG.'));i.src=URL.createObjectURL(f)});
+async function up(k,inp){const f=inp.files[0];if(!f)return;const st=$('#dk_'+k+' .st');st.textContent='جارٍ الرفع…';
+ try{await api('POST','/docs/'+k,{img:await shrink(f)});S.docs=await api('GET','/docs');hero();render();toast('تم رفع '+DK[k])}catch(x){st.textContent=x.message;toast(x.message)}inp.value=''}
+const cRow=c=>`<li class="crow"><div><b>${esc(c.name)}</b><small>${c.date?fmt(c.date):'الموعد يُعلن لاحقاً'}</small></div>${c.applied?`<div class="cact"><span class="tag g">تم تقديمك</span>${c.open?`<button class="lnk" onclick="cap('${c.id}',0)">إلغاء التقديم</button>`:''}</div>`:c.open?`<button class="btn sm" onclick="cap('${c.id}',1)">قدّم على الدورة</button>`:'<span class="tag">انتهت</span>'}</li>`;
+const pCrs=()=>{const o=S.courses.filter(c=>c.open).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1),p=S.courses.filter(c=>!c.open);
+ return`<h2>الدورات</h2><p class="lead">قدّم على الدورات المفتوحة، وسيصلك موعدها من المنظمة.</p>`+(o.length?`<ul class="list">${o.map(cRow).join('')}</ul>`:'<div class="empty"><b>لا توجد دورات مفتوحة الآن</b>ستظهر هنا الدورات الجديدة عند الإعلان عنها.</div>')+(p.length?`<p class="sub">دورات سابقة</p><ul class="list">${p.map(cRow).join('')}</ul>`:'')};
+async function cap(id,on){const c=S.courses.find(x=>x.id===id);try{await api(on?'POST':'DELETE','/courses/'+id);c.applied=!!on;render();toast(on?'تم التقديم على الدورة':'أُلغي تقديمك على الدورة')}catch(x){toast(x.message)}}
+
+$('#out').onclick=()=>location.reload();
+</script>
+</body>
+</html>
