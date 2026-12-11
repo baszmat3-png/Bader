@@ -15,7 +15,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 const j200 = express.json({ limit: '200kb' }), j3m = express.json({ limit: '3mb' });
-app.use((q, s, n) => /^\/api\/(members\/[^/]+|m)\/docs\//.test(q.path) ? n() : j200(q, s, n));
+app.use((q, s, n) => /^\/api\/(members\/[^/]+|m|portal)\/docs\//.test(q.path) ? n() : j200(q, s, n));
 const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة', 'POST /mlinks': 'إنشاء رابط عضو', 'DELETE /mlinks': 'إلغاء رابط عضو' };
 app.use('/api', (q, s, n) => {
   if (q.method !== 'GET') s.on('finish', () => {
@@ -25,6 +25,9 @@ app.use('/api', (q, s, n) => {
   n();
 });
 app.use('/api/login', rateLimit({ windowMs: 15 * 60e3, max: 15, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
+app.use('/api/portal', rateLimit({ windowMs: 15 * 60e3, max: 10, skipSuccessfulRequests: true, message: { error: 'محاولات كثيرة، حاول بعد 15 دقيقة' } })); // الأخطاء فقط تُحتسب لكل جهاز
+app.use('/api/portal', rateLimit({ windowMs: 60 * 60e3, max: 400, keyGenerator: () => 'all', validate: false, skip: q => q.path.startsWith('/docs'), message: { error: 'ضغط كبير على البوابة، حاول لاحقاً' } })); // سقف عام ضد التخمين الموزّع
+app.use('/api/portal/docs', rateLimit({ windowMs: 15 * 60e3, max: 60, message: { error: 'طلبات كثيرة، حاول لاحقاً' } }));
 app.use('/api/m/verify', rateLimit({ windowMs: 15 * 60e3, max: 20, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
 app.use('/api/m', rateLimit({ windowMs: 15 * 60e3, max: 300, message: { error: 'طلبات كثيرة، حاول لاحقاً' } }), (q, s, n) => { s.set('Cache-Control', 'no-store'); n(); });
 app.use(express.static(path.join(__dirname, 'public')));
@@ -230,8 +233,57 @@ app.delete('/api/m/courses/:id', mauth, A(async (q, s) => {
   audit(q.mn, 'إلغاء تقديم على دورة', c.name); s.json({ ok: 1 });
 }));
 
+// ---- البوابة الموحّدة للأعضاء: رابط واحد للجميع (public/portal.html)، الدخول بالاسم الكامل + رقم الهاتف.
+// للقراءة فقط: بياناته وتقييماته والدورات. لا مستمسكات ولا تعديل. رسالة الخطأ واحدة حتى لا يُعرف أيهما الخطأ.
+const PS = JWT_SECRET + ':portal'; // سر توقيع جلسة البوابة (30 دقيقة) منفصل عن جلسات الموظفين والروابط الخاصة
+const portalDocsOn = async () => { const { data } = await sb.from('app_settings').select('value').eq('key', 'portal_docs').maybeSingle(); return !!data && data.value === true; };
+async function docStatus(id) { // أي المستمسكات مرفوعة فقط، بلا صور ولا روابط
+  const { data: files } = await sb.storage.from(BUCKET).list(id), out = {};
+  for (const f of files || []) { const k = f.name.replace(/\.jpg$/, ''); if (Object.hasOwn(DOCS, k)) out[k] = true; }
+  return out;
+}
+const nameKey = n => String(n || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim().toLowerCase();
+const digits = p => String(p || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
+app.post('/api/portal', A(async (q, s) => {
+  s.set('Cache-Control', 'no-store');
+  const nk = nameKey((q.body || {}).name), pk = digits((q.body || {}).phone).slice(-10);
+  const bad = () => fail(s, 401, 'الاسم أو رقم الهاتف غير مطابق لما هو مسجّل. اكتب الاسم الكامل كما في السجل ورقم هاتفك المسجّل');
+  if (nk.split(' ').length < 3 || nk.length > 120 || pk.length < 10) return bad();
+  const { data: c } = await sb.from('members').select('id,name,phone,addr,job,education,unit').like('phone', '%' + pk.slice(-4)).limit(500);
+  const hit = (c || []).filter(m => nameKey(m.name) === nk && digits(m.phone).slice(-10) === pk);
+  if (hit.length !== 1) return bad(); // لا تطابق، أو تطابق ملتبس بين أكثر من فرد: يراجع الموظف
+  const m = hit[0];
+  const evals = ok(await sb.from('evaluations').select('date,score').eq('member_id', m.id).order('date', { ascending: false }).limit(100));
+  const cs = ok(await sb.from('courses').select('id,name,date').order('date', { ascending: false })), mine = new Set(ok(await sb.from('course_regs').select('course_id').eq('member_id', m.id)).map(r => r.course_id));
+  audit(m.name + ' (عضو)', 'دخول بوابة الأعضاء', '');
+  const don = await portalDocsOn(), docs = don ? { status: await docStatus(m.id), token: jwt.sign({ m: m.id }, PS, { expiresIn: '30m' }) } : null;
+  s.json({ name: m.name, phone: m.phone || '', addr: m.addr || '', job: m.job || '', edu: m.education || '', unit: m.unit, docs, evals, courses: cs.map(x => ({ name: x.name, date: x.date || '', open: openC(x), applied: mine.has(x.id) })) });
+}));
+// مستمسكات البوابة: تعمل فقط حين يفعّلها المدير من الإعدادات، وتُفحص في كل طلب فتسري الإيقافات فوراً. رفع واستبدال فقط، ولا تُعرض الصور للعضو.
+const pauth = async (q, s, n) => {
+  try {
+    const t = jwt.verify((q.headers.authorization || '').slice(7), PS);
+    if (!(await portalDocsOn())) return fail(s, 403, 'قسم المستمسكات غير مفعّل حالياً');
+    const { data: m } = await sb.from('members').select('id,name').eq('id', t.m).maybeSingle();
+    if (!m) return fail(s, 401, 'انتهت الجلسة، أعد الدخول');
+    q.pm = m; n();
+  } catch (e) { fail(s, 401, 'انتهت الجلسة، أعد الدخول'); }
+};
+app.post('/api/portal/docs/:kind', pauth, j3m, A(async (q, s) => {
+  s.set('Cache-Control', 'no-store');
+  if (!Object.hasOwn(DOCS, q.params.kind)) return fail(s, 400, 'نوع غير صالح');
+  const e = await docSave(q.pm.id, q.params.kind, (q.body || {}).img); if (e) return fail(s, 400, e);
+  audit(q.pm.name + ' (عضو)', 'رفع مستمسك عبر البوابة', q.params.kind); s.json({ ok: 1, status: await docStatus(q.pm.id) });
+}));
+
 // ---- الإداريات (للمدير فقط)
 const adminOnly = (q, s, n) => q.u.is_admin ? n() : fail(s, 403, 'للمدير فقط');
+app.get('/api/settings/portal', auth(), adminOnly, A(async (q, s) => s.json({ docs: await portalDocsOn() })));
+app.put('/api/settings/portal', auth(), adminOnly, A(async (q, s) => {
+  const on = (q.body || {}).docs === true;
+  ok(await sb.from('app_settings').upsert({ key: 'portal_docs', value: on, updated_by: q.u.name, updated_at: new Date().toISOString() }, { onConflict: 'key' }));
+  audit(q.u.name, on ? 'تفعيل المستمسكات في البوابة' : 'إيقاف المستمسكات في البوابة', ''); s.json({ docs: on });
+}));
 app.post('/api/units', auth(), adminOnly, A(async (q, s) => {
   const name = String(q.body.name || '').trim(); if (!name || name === 'الكل') return fail(s, 400, 'اسم غير صالح');
   const r = await sb.from('units').insert({ name }); if (r.error) return fail(s, 400, 'الإدارية موجودة');

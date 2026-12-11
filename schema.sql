@@ -147,3 +147,12 @@ create or replace function member_link_fail(lid uuid) returns int language sql a
 $$;
 revoke all on function member_link_fail(uuid) from public, anon, authenticated;
 grant execute on function member_link_fail(uuid) to service_role;
+
+-- ====== الإصدار 5: إعدادات النظام (تفعيل المستمسكات في بوابة الأعضاء) — آمن للتشغيل أكثر من مرة ======
+create table if not exists app_settings (
+  key text primary key,
+  value jsonb,
+  updated_by text default '',
+  updated_at timestamptz default now()
+);
+alter table app_settings enable row level security;
