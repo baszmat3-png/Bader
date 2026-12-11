@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>بوابة الأعضاء – منظمة بدر</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a3a24">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14211a;--mut:#5b6c62;--paper:#eaf0e9;--sheet:#fff;--g1:#0a3a24;--g2:#0f6137;--g3:#e1efe5;--gold:#c19a3b;--goldink:#76560f;--gold3:#f6eed8;--red:#a8352b;--line:#dde4db;--field:#f6f9f5}
+@media(prefers-color-scheme:dark){:root{--ink:#e8f0ea;--mut:#95a99d;--paper:#08100c;--sheet:#101c15;--g3:#173325;--g2:#25894f;--gold3:#2c2714;--goldink:#e2c068;--red:#e0766c;--line:#223228;--field:#0c1711}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font-family:"IBM Plex Sans Arabic",Tajawal,Tahoma,sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.75;-webkit-text-size-adjust:100%}
+h1,h2,.display{font-family:"Reem Kufi","IBM Plex Sans Arabic",Tahoma,sans-serif;font-weight:700;line-height:1.35}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pat{background-color:var(--g1);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23c19a3b' stroke-opacity='.34'%3E%3Crect x='14' y='14' width='28' height='28'/%3E%3Crect x='14' y='14' width='28' height='28' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");color:#fff}
+#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 18px}
+.gcard{width:100%;max-width:420px;background:var(--sheet);color:var(--ink);border-radius:28px;padding:30px 24px 26px;box-shadow:0 30px 70px #0007}
+.org{font-size:13px;color:var(--goldink);font-weight:600}
+.gcard h1{font-size:28px;color:var(--g2);margin:4px 0 6px}
+.lead{color:var(--mut);font-size:15px;margin-bottom:6px}
+label{display:block;font-size:14px;font-weight:500;color:var(--mut);margin:16px 0 6px}
+input[type=text],input[type=tel]{width:100%;height:52px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--field)}
+input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
+#ph{direction:ltr;text-align:right}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.full{width:100%;margin-top:18px;min-height:54px}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid #ffffff55;min-height:42px;padding:0 16px;font-size:15px}
+.err{color:var(--red);font-size:14px;min-height:24px;margin-top:10px}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+#app{max-width:680px;margin-inline:auto;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.hero{padding:calc(16px + env(safe-area-inset-top)) 18px 26px;border-radius:0 0 28px 28px}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hero .org{color:#e2c068}
+.hero h1{font-size:26px;margin-top:14px}
+.hero .sub{opacity:.85;font-size:15px}
+.sec{margin:18px 16px 0;background:var(--sheet);border:1px solid var(--line);border-radius:20px;padding:18px}
+.sec h2{font-size:19px;color:var(--g2);margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--mut);font-size:14px;flex:none}
+.row .v{font-weight:500;text-align:left;overflow-wrap:anywhere}
+.avg{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.avg b{font-size:34px;color:var(--g2);font-family:"Reem Kufi",sans-serif}
+.avg span{color:var(--mut);font-size:14px}
+.ev{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+.ev:last-child{border-bottom:0}
+.stars{letter-spacing:2px;color:var(--gold);font-size:18px;direction:ltr}
+.stars i{font-style:normal;color:var(--line)}
+.course{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.course:last-child{border-bottom:0}
+.tag{flex:none;font-size:13px;padding:2px 12px;border-radius:99px;background:var(--g3);color:var(--g2);font-weight:600}
+.tag.off{background:var(--gold3);color:var(--goldink)}
+.empty{color:var(--mut);font-size:15px;padding:6px 0}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.doc{border:1.5px dashed var(--line);border-radius:16px;padding:14px 10px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.doc.has{border-style:solid;border-color:var(--g2);background:var(--g3)}
+.doc b{font-size:15px}
+.doc .st{font-size:13px;color:var(--mut);min-height:22px}
+.doc.has .st{color:var(--g2);font-weight:600}
+.doc .btn{min-height:42px;padding:0 14px;font-size:15px;cursor:pointer}
+.doc .btn.ghost{color:var(--g2);border:1.5px solid var(--line);background:transparent}
+.dnote{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+
+<main id="gate" class="pat">
+  <form class="gcard" id="f" autocomplete="off">
+    <div class="org">منظمة بدر</div>
+    <h1>بوابة الأعضاء</h1>
+    <p class="lead">اكتب اسمك الكامل ورقم هاتفك المسجّل لتطّلع على بياناتك وتقييماتك والدورات.</p>
+    <label for="nm">الاسم الكامل</label>
+    <input id="nm" type="text" maxlength="120" required autocomplete="name" placeholder="الاسم الرباعي واللقب">
+    <label for="ph">رقم الهاتف</label>
+    <input id="ph" type="tel" inputmode="tel" maxlength="20" required autocomplete="tel" placeholder="07xxxxxxxxx">
+    <div class="err" id="err" role="alert"></div>
+    <button class="btn full" id="go" type="submit">دخول</button>
+    <p class="note">للاطلاع فقط. إن لم يطابق الاسم أو الرقم ما في السجل فراجع مسؤول الإدارية.</p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header class="hero pat">
+    <div class="top"><span class="org">منظمة بدر</span><button class="btn ghost" id="out" type="button">خروج</button></div>
+    <h1 id="hn"></h1>
+    <div class="sub" id="hu"></div>
+  </header>
+  <section class="sec"><h2>بياناتي</h2><div id="info"></div></section>
+  <section class="sec"><h2>تقييماتي</h2><div id="evals"></div></section>
+  <section class="sec"><h2>الدورات</h2><div id="courses"></div></section>
+  <section class="sec" id="dsec" hidden>
+    <h2>المستمسكات</h2>
+    <p class="dnote">صوّر كل مستمسك بوضوح وإضاءة جيدة وبحوافه كاملة. تُحفظ الصور بشكل خاص ولا يطّلع عليها إلا المخوّلون في المنظمة، ولا تُعرض هنا بعد الرفع.</p>
+    <div class="dgrid" id="dgrid"></div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+$('f').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const b = $('go'), er = $('err'); er.textContent = ''; b.disabled = true; b.textContent = 'جارٍ التحقق…';
+  try {
+    const r = await fetch('/api/portal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('nm').value, phone: $('ph').value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { er.textContent = d.error || 'تعذر الدخول، حاول لاحقاً'; return; }
+    show(d);
+  } catch (e) { er.textContent = 'تعذر الاتصال، تأكد من الإنترنت وحاول مجدداً'; }
+  finally { b.disabled = false; b.textContent = 'دخول'; }
+});
+
+function show(d) {
+  $('hn').textContent = d.name; $('hu').textContent = d.unit || '';
+  const info = $('info'); info.replaceChildren();
+  [['الهاتف', d.phone], ['السكن', d.addr], ['المهنة', d.job], ['التحصيل الدراسي', d.edu], ['الإدارية', d.unit]].forEach(([k, v]) => {
+    const r = mk('div', 'row'); r.append(mk('span', 'k', k), mk('span', 'v', v || '—')); info.append(r);
+  });
+  const ev = $('evals'); ev.replaceChildren();
+  if (!d.evals.length) ev.append(mk('div', 'empty', 'لا توجد تقييمات مسجّلة بعد.'));
+  else {
+    const avg = d.evals.reduce((a, e) => a + e.score, 0) / d.evals.length;
+    const a = mk('div', 'avg'); a.append(mk('b', '', avg.toFixed(1).replace(/\d/g, n => '٠١٢٣٤٥٦٧٨٩'[n])), mk('span', '', 'من ٥ · متوسط ' + d.evals.length.toLocaleString('ar') + ' تقييم'));
+    ev.append(a);
+    d.evals.forEach(e => {
+      const r = mk('div', 'ev'), s = mk('span', 'stars', '★'.repeat(e.score)); s.append(mk('i', '', '★'.repeat(5 - e.score)));
+      s.setAttribute('aria-label', e.score + ' من 5'); r.append(mk('span', '', e.date || ''), s); ev.append(r);
+    });
+  }
+  const cs = $('courses'); cs.replaceChildren();
+  if (!d.courses.length) cs.append(mk('div', 'empty', 'لا توجد دورات حالياً.'));
+  d.courses.forEach(c => {
+    const r = mk('div', 'course'), l = mk('div'); l.append(mk('div', '', c.name), mk('div', 'empty', c.date || 'بلا تاريخ محدد'));
+    r.append(l, mk('span', c.applied ? 'tag' : 'tag off', c.applied ? 'مسجّل' : c.open ? 'مفتوحة' : 'منتهية')); cs.append(r);
+  });
+    DT = d.docs ? d.docs.token : ''; DS = d.docs ? d.docs.status : {};
+  $('dsec').hidden = !d.docs; if (d.docs) drawDocs();
+  $('gate').hidden = true; $('app').hidden = false; window.scrollTo(0, 0);
+}
+
+// ---- المستمسكات (تظهر فقط إذا فعّلها المدير من لوحة التحكم)
+let DT = '', DS = {};
+const DK = { id_front: 'الهوية — الوجه', id_back: 'الهوية — الظهر', res_front: 'بطاقة السكن — الوجه', res_back: 'بطاقة السكن — الظهر', passport: 'جواز السفر', photo: 'الصورة الشخصية' };
+const shrink = f => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const r = Math.min(1, 1600 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * r; c.height = i.height * r; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .82)); }; i.onerror = () => no(new Error('الملف ليس صورة صالحة. اختر صورة بصيغة JPG أو PNG.')); i.src = URL.createObjectURL(f); });
+function drawDocs() {
+  const g = $('dgrid'); g.replaceChildren();
+  Object.keys(DK).forEach(k => {
+    const d = mk('div', 'doc' + (DS[k] ? ' has' : '')), st = mk('span', 'st', DS[k] ? 'تم الرفع' : 'لم يُرفع بعد');
+    const lb = mk('label', 'btn' + (DS[k] ? ' ghost' : ''), DS[k] ? 'استبدال الصورة' : 'رفع صورة'), inp = mk('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true;
+    inp.addEventListener('change', async () => {
+      const f = inp.files[0]; if (!f) return; st.textContent = 'جارٍ الرفع…';
+      try {
+        const r = await fetch('/api/portal/docs/' + k, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + DT }, body: JSON.stringify({ img: await shrink(f) }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { st.textContent = j.error || 'تعذر الرفع'; if (r.status === 401 || r.status === 403) { $('dsec').hidden = r.status === 403; } return; }
+        DS = j.status || DS; drawDocs();
+      } catch (e) { st.textContent = e.message || 'تعذر الرفع'; }
+      inp.value = '';
+    });
+    lb.append(inp); d.append(mk('b', '', DK[k]), st, lb); g.append(d);
+  });
+}
+
+$('out').addEventListener('click', () => { DT = ''; DS = {}; $('app').hidden = true; $('gate').hidden = false; $('f').reset(); $('nm').focus(); });
+</script>
+</body>
+</html>
