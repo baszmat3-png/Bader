@@ -76,3 +76,49 @@ alter table evaluations enable row level security;
 alter table audit_log enable row level security;
 create index if not exists idx_members_unit on members(unit);
 create index if not exists idx_eval_member on evaluations(member_id);
+
+-- ====== الإصدار 3: قسم الدورات (المعلمون والمواد واستمارات التقييم) — آمن للتشغيل أكثر من مرة ======
+create table if not exists teachers (
+  id uuid primary key default gen_random_uuid(),
+  name text unique not null,
+  created_at timestamptz default now()
+);
+create table if not exists subjects (
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null references teachers(id) on delete cascade,
+  name text not null,
+  created_at timestamptz default now(),
+  unique (teacher_id, name)
+);
+create table if not exists courses (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  date date,
+  created_at timestamptz default now()
+);
+create table if not exists course_evals (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references courses(id) on delete cascade,
+  teacher_id uuid not null references teachers(id) on delete cascade,
+  subject_id uuid not null references subjects(id) on delete cascade,
+  member_id uuid not null references members(id) on delete cascade,
+  ratings int[] not null default '{}',   -- 17 قيمة: 1=0-25% 2=26-50% 3=51-75% 4=76-100% (0 = بلا إجابة)
+  learned text[] default '{}',
+  suggest text[] default '{}',
+  recommend text default '',
+  why text default '',
+  by_name text default '',
+  created_at timestamptz default now(),
+  unique (course_id, subject_id, member_id)
+);
+alter table teachers enable row level security;
+alter table subjects enable row level security;
+alter table courses enable row level security;
+alter table course_evals enable row level security;
+create index if not exists idx_subjects_teacher on subjects(teacher_id);
+create index if not exists idx_ceval_member on course_evals(member_id);
+
+-- ====== الإصدار 3 (تابع): حقول إضافية للأفراد ======
+alter table members add column if not exists birth_date date;
+alter table members add column if not exists job text default '';
+alter table members add column if not exists education text default '';
