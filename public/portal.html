@@ -74,11 +74,11 @@ input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
   <form class="gcard" id="f" autocomplete="off">
     <div class="org">منظمة بدر</div>
     <h1>بوابة الأعضاء</h1>
-    <p class="lead">اكتب اسمك الكامل ورقم هاتفك المسجّل لتطّلع على بياناتك وتقييماتك والدورات.</p>
+    <p class="lead">اكتب اسمك الكامل لتطّلع على بياناتك وتقييماتك والدورات. أضف رقم هاتفك المسجّل لعرض بياناتك كاملة ولرفع المستمسكات.</p>
     <label for="nm">الاسم الكامل</label>
     <input id="nm" type="text" maxlength="120" required autocomplete="name" placeholder="الاسم الرباعي واللقب">
-    <label for="ph">رقم الهاتف</label>
-    <input id="ph" type="tel" inputmode="tel" maxlength="20" required autocomplete="tel" placeholder="07xxxxxxxxx">
+    <label for="ph">رقم الهاتف (اختياري)</label>
+    <input id="ph" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="07xxxxxxxxx">
     <div class="err" id="err" role="alert"></div>
     <button class="btn full" id="go" type="submit">دخول</button>
     <p class="note">للاطلاع فقط. إن لم يطابق الاسم أو الرقم ما في السجل فراجع مسؤول الإدارية.</p>
