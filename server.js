@@ -55,9 +55,11 @@ app.post('/api/login', A(async (q, s) => {
   const { u, p } = q.body || {};
   const { data: x } = await sb.from('app_users').select('*').eq('username', String(u || '')).maybeSingle();
   if (!x || !(await bcrypt.compare(String(p || ''), x.pass_hash))) return fail(s, 401, 'اسم المستخدم أو كلمة المرور غير صحيحة');
-  s.json({ token: jwt.sign({ id: x.id }, JWT_SECRET, { expiresIn: '12h' }), me: pub(x) });
+  audit(x.name, 'تسجيل دخول', (q.body || {}).r ? 'مع التذكر' : '');
+  s.json({ token: jwt.sign({ id: x.id }, JWT_SECRET, { expiresIn: (q.body || {}).r ? '30d' : '12h' }), me: pub(x) });
 }));
 
+app.get('/api/me', auth(), (q, s) => s.json({ me: pub(q.u) })); // استعادة الجلسة المحفوظة
 app.get('/api/data', auth(), A(async (q, s) => {
   const al = scope(q.u);
   const units = ok(await sb.from('units').select('name').order('name')).map(x => x.name).filter(n => !al || al.includes(n));
