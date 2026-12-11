@@ -24,7 +24,7 @@ app.use('/api', (q, s, n) => {
   });
   n();
 });
-app.use('/api/login', rateLimit({ windowMs: 15 * 60e3, max: 15, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
+app.use('/api/login', rateLimit({ windowMs: 15 * 60e3, max: 20, skipSuccessfulRequests: true, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
 app.use('/api/portal', rateLimit({ windowMs: 15 * 60e3, max: 10, skipSuccessfulRequests: true, message: { error: 'محاولات كثيرة، حاول بعد 15 دقيقة' } })); // الأخطاء فقط تُحتسب لكل جهاز
 app.use('/api/portal', rateLimit({ windowMs: 60 * 60e3, max: 400, keyGenerator: () => 'all', validate: false, skip: q => q.path.startsWith('/docs'), message: { error: 'ضغط كبير على البوابة، حاول لاحقاً' } })); // سقف عام ضد التخمين الموزّع
 app.use('/api/portal/docs', rateLimit({ windowMs: 15 * 60e3, max: 60, message: { error: 'طلبات كثيرة، حاول لاحقاً' } }));
