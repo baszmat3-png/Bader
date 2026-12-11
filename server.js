@@ -246,18 +246,18 @@ const nameKey = n => String(n || '').replace(/[\u064B-\u0652\u0640]/g, '').repla
 const digits = p => String(p || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
 app.post('/api/portal', A(async (q, s) => {
   s.set('Cache-Control', 'no-store');
-  const nk = nameKey((q.body || {}).name), pk = digits((q.body || {}).phone).slice(-10);
-  const bad = () => fail(s, 401, 'الاسم أو رقم الهاتف غير مطابق لما هو مسجّل. اكتب الاسم الكامل كما في السجل ورقم هاتفك المسجّل');
-  if (nk.split(' ').length < 3 || nk.length > 120 || pk.length < 10) return bad();
-  const { data: c } = await sb.from('members').select('id,name,phone,addr,job,education,unit').like('phone', '%' + pk.slice(-4)).limit(500);
-  const hit = (c || []).filter(m => nameKey(m.name) === nk && digits(m.phone).slice(-10) === pk);
+  const nk = nameKey((q.body || {}).name), ph = digits((q.body || {}).phone), pk = ph.slice(-10), full = ph.length > 0; // الهاتف اختياري: بدونه تُعرض بيانات محدودة
+  const bad = () => fail(s, 401, full ? 'الاسم أو رقم الهاتف غير مطابق لما هو مسجّل. اكتب الاسم الكامل كما في السجل ورقم هاتفك المسجّل' : 'الاسم غير مطابق لما هو مسجّل. اكتب الاسم الكامل كما في السجل (أو أضف رقم هاتفك)');
+  if (nk.split(' ').length < 3 || nk.length > 120 || (full && pk.length < 10)) return bad();
+  const c = await all(() => sb.from('members').select('id,name,phone,addr,job,education,unit').order('id'));
+  const hit = c.filter(m => nameKey(m.name) === nk && (!full || digits(m.phone).slice(-10) === pk));
   if (hit.length !== 1) return bad(); // لا تطابق، أو تطابق ملتبس بين أكثر من فرد: يراجع الموظف
   const m = hit[0];
   const evals = ok(await sb.from('evaluations').select('date,score').eq('member_id', m.id).order('date', { ascending: false }).limit(100));
   const cs = ok(await sb.from('courses').select('id,name,date').order('date', { ascending: false })), mine = new Set(ok(await sb.from('course_regs').select('course_id').eq('member_id', m.id)).map(r => r.course_id));
-  audit(m.name + ' (عضو)', 'دخول بوابة الأعضاء', '');
-  const don = await portalDocsOn(), docs = don ? { status: await docStatus(m.id), token: jwt.sign({ m: m.id }, PS, { expiresIn: '30m' }) } : null;
-  s.json({ name: m.name, phone: m.phone || '', addr: m.addr || '', job: m.job || '', edu: m.education || '', unit: m.unit, docs, evals, courses: cs.map(x => ({ name: x.name, date: x.date || '', open: openC(x), applied: mine.has(x.id) })) });
+  audit(m.name + ' (عضو)', 'دخول بوابة الأعضاء', full ? '' : 'بالاسم فقط');
+  const don = full && await portalDocsOn(), docs = don ? { status: await docStatus(m.id), token: jwt.sign({ m: m.id }, PS, { expiresIn: '30m' }) } : null;
+  s.json({ limited: !full, name: m.name, phone: full ? (m.phone || '') : (digits(m.phone).length >= 4 ? '••••••' + digits(m.phone).slice(-3) : ''), addr: full ? (m.addr || '') : '', job: m.job || '', edu: m.education || '', unit: m.unit, docs, evals, courses: cs.map(x => ({ name: x.name, date: x.date || '', open: openC(x), applied: mine.has(x.id) })) });
 }));
 // مستمسكات البوابة: تعمل فقط حين يفعّلها المدير من الإعدادات، وتُفحص في كل طلب فتسري الإيقافات فوراً. رفع واستبدال فقط، ولا تُعرض الصور للعضو.
 const pauth = async (q, s, n) => {
