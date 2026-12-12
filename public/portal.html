@@ -66,6 +66,9 @@ input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
 .doc .btn{min-height:42px;padding:0 14px;font-size:15px;cursor:pointer}
 .doc .btn.ghost{color:var(--g2);border:1.5px solid var(--line);background:transparent}
 .dnote{color:var(--mut);font-size:14px}
+select,textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;background:var(--field);padding:12px 14px;font:inherit;color:inherit}select{height:52px}textarea{resize:vertical;min-height:120px}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line)}
+.req{padding:12px 0;border-bottom:1px dashed var(--line)}.req:last-child{border-bottom:0}.req p{white-space:pre-wrap;margin-top:4px;overflow-wrap:anywhere}.req .nt{margin-top:6px;background:var(--gold3);color:var(--goldink);border-radius:10px;padding:6px 12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -98,6 +101,20 @@ input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
     <h2>المستمسكات</h2>
     <p class="dnote">صوّر كل مستمسك بوضوح وإضاءة جيدة وبحوافه كاملة. تُحفظ الصور بشكل خاص ولا يطّلع عليها إلا المخوّلون في المنظمة، ولا تُعرض هنا بعد الرفع.</p>
     <div class="dgrid" id="dgrid"></div>
+  </section>
+  <section class="sec" id="rsec" hidden>
+    <h2>طلب إلى جهة أو وزارة</h2>
+    <p class="dnote">اختر الجهة، واكتب توضيحاً لطلبك، وأرفق حتى ٣ صور إن لزم. سيراجعه موظف المنظمة.</p>
+    <form id="rf" autocomplete="off">
+      <label for="rt">الجهة أو الوزارة</label><select id="rt"></select>
+      <div id="row" hidden><label for="ro">اسم الجهة</label><input id="ro" type="text" maxlength="120"></div>
+      <label for="rx">النص التوضيحي</label><textarea id="rx" maxlength="2000" placeholder="اشرح طلبك بوضوح"></textarea>
+      <label for="ri">الصور (حتى ٣)</label><input id="ri" type="file" accept="image/*" multiple>
+      <div class="thumbs" id="rth"></div>
+      <div class="err" id="rerr" role="alert"></div>
+      <button class="btn full" id="rb" type="submit">إرسال الطلب</button>
+    </form>
+    <h2 style="margin-top:22px">طلباتي</h2><div id="rlist"></div>
   </section>
 </div>
 
@@ -142,6 +159,7 @@ function show(d) {
   });
     DT = d.docs ? d.docs.token : ''; DS = d.docs ? d.docs.status : {};
   $('dsec').hidden = !d.docs; if (d.docs) drawDocs();
+  RT = d.rt || ''; $('rsec').hidden = !RT; if (RT) loadReq();
   $('gate').hidden = true; $('app').hidden = false; window.scrollTo(0, 0);
 }
 
@@ -168,7 +186,42 @@ function drawDocs() {
   });
 }
 
-$('out').addEventListener('click', () => { DT = ''; DS = {}; $('app').hidden = true; $('gate').hidden = false; $('f').reset(); $('nm').focus(); });
+// ---- طلبات إلى الجهات والوزارات (تظهر بعد الدخول بالاسم مع رقم الهاتف)
+let RT = '', RIM = [];
+async function rapi(m, b) {
+  const r = await fetch('/api/portal/requests', { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + RT }, body: b ? JSON.stringify(b) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'تعذر التنفيذ'); return j;
+}
+async function loadReq() {
+  try {
+    const j = await rapi('GET'), sel = $('rt');
+    if (!sel.options.length) j.targets.forEach(t => sel.append(new Option(t, t)));
+    const l = $('rlist'); l.replaceChildren();
+    if (!j.items.length) l.append(mk('div', 'empty', 'لا توجد طلبات سابقة.'));
+    j.items.forEach(x => {
+      const r = mk('div', 'req'), top = mk('div', 'course'); top.append(mk('b', '', x.target), mk('span', x.status === 'منجز' ? 'tag' : 'tag off', x.status));
+      r.append(top, mk('div', 'empty', (x.at || '').slice(0, 10) + (x.imgs ? ' · ' + x.imgs.toLocaleString('ar') + ' صور' : '')), mk('p', '', x.text));
+      if (x.note) r.append(mk('div', 'nt', 'ملاحظة المنظمة: ' + x.note)); l.append(r);
+    });
+  } catch (e) { $('rlist').replaceChildren(mk('div', 'empty', e.message)); }
+}
+$('rt').addEventListener('change', () => { $('row').hidden = $('rt').value !== 'جهة أخرى'; });
+$('ri').addEventListener('change', async () => {
+  const th = $('rth'); th.replaceChildren(); RIM = []; $('rerr').textContent = '';
+  try { for (const f of [...$('ri').files].slice(0, 3)) { const d = await shrink(f); RIM.push(d); const i = mk('img'); i.src = d; i.alt = ''; th.append(i); } }
+  catch (e) { $('rerr').textContent = e.message || 'صورة غير صالحة'; RIM = []; th.replaceChildren(); }
+});
+$('rf').addEventListener('submit', async ev => {
+  ev.preventDefault(); const b = $('rb'), er = $('rerr'); er.textContent = ''; b.disabled = true; b.textContent = 'جارٍ الإرسال…';
+  try {
+    await rapi('POST', { target: $('rt').value, other: $('ro').value, text: $('rx').value, imgs: RIM });
+    $('rf').reset(); $('row').hidden = true; $('rth').replaceChildren(); RIM = []; er.textContent = ''; await loadReq();
+    const ok = mk('div', 'note', 'تم إرسال طلبك بنجاح.'); $('rf').append(ok); setTimeout(() => ok.remove(), 4000);
+  } catch (e) { er.textContent = e.message; }
+  finally { b.disabled = false; b.textContent = 'إرسال الطلب'; }
+});
+
+$('out').addEventListener('click', () => { RT = ''; RIM = []; DT = ''; DS = {}; $('app').hidden = true; $('gate').hidden = false; $('f').reset(); $('nm').focus(); });
 </script>
 </body>
 </html>

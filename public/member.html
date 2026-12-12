@@ -67,6 +67,9 @@ input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
 .doc{border:1.5px dashed var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--field)}
 .doc.has{border-style:solid;border-color:#0f613755;background:var(--sheet)}
 .pv{height:104px;border-radius:12px;background:var(--g3);display:grid;place-items:center;color:var(--g2);overflow:hidden}.pv img{width:100%;height:100%;object-fit:cover}.pv svg{width:38px;height:38px}
+.req-f select,.req-f textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;background:var(--field);padding:12px 14px;font:inherit;color:inherit}.req-f select{height:52px}.req-f textarea{min-height:120px;resize:vertical}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line)}
+.rq p{white-space:pre-wrap;overflow-wrap:anywhere}.rq .nt{margin-top:6px;background:var(--gold3);color:var(--goldink);border-radius:10px;padding:6px 12px;font-size:14px}
 .foot{margin-top:28px;font-size:13px;color:var(--mut);text-align:center}
 .doc b{font-size:14.5px;line-height:1.4}.st{font-size:13px;color:var(--mut)}.doc.has .st{color:var(--g2);font-weight:500}
 .doc .btn{margin-top:auto;cursor:pointer}
@@ -76,7 +79,7 @@ input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
 .lnk{background:none;border:0;color:var(--red);cursor:pointer;font-size:14px;padding:6px 0;text-decoration:underline}
 .cact{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 /* ---------- شريط التنقل ---------- */
-.tabs{position:fixed;z-index:5;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);background:var(--sheet);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 34px #0a3a2433;padding:6px}
+.tabs{position:fixed;z-index:5;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);background:var(--sheet);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 34px #0a3a2433;padding:6px}
 .tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;border-radius:16px;padding:7px 2px 6px;color:var(--mut);cursor:pointer;font-size:13px;font-weight:500}
 .tabs button[aria-current=page]{color:var(--g2);background:var(--g3);font-weight:600}
 .tabs svg{width:22px;height:22px}
@@ -128,9 +131,9 @@ const fmt=d=>d?new Date(d).toLocaleDateString('ar-IQ-u-nu-latn',{year:'numeric',
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 const DK={id_front:'الهوية — الوجه',id_back:'الهوية — الظهر',res_front:'بطاقة السكن — الوجه',res_back:'بطاقة السكن — الظهر',passport:'جواز السفر',photo:'الصورة الشخصية'};
 const F=[['name','الاسم الكامل','text','name'],['phone','رقم الهاتف','tel','tel'],['addr','السكن (المنطقة والمحلة وأقرب نقطة دالة)','text','street-address'],['edu','التحصيل الدراسي','text','off'],['job','المهنة','text','off']];
-const IC={me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',ev:'M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 21l1.2-6.5L2.5 9.9 9.1 9z',docs:'M3 6h18v12H3zM7 11h5M7 14h3M16 12a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM13.5 15.5c.4-1 1.3-1.5 2.5-1.5s2.1.5 2.5 1.5',crs:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',cam:'M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z'};
+const IC={me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',ev:'M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 21l1.2-6.5L2.5 9.9 9.1 9z',docs:'M3 6h18v12H3zM7 11h5M7 14h3M16 12a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM13.5 15.5c.4-1 1.3-1.5 2.5-1.5s2.1.5 2.5 1.5',crs:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',req:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',cam:'M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z'};
 const ic=(n,w=1.8)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
-const TABS=[['me','بياناتي'],['ev','تقييماتي'],['docs','مستمسكاتي'],['crs','الدورات']];
+const TABS=[['me','بياناتي'],['ev','تقييماتي'],['docs','مستمسكاتي'],['crs','الدورات'],['req','طلباتي']];
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3000)}
 
 async function api(m,p,b){let r;try{r=await fetch('/api/m'+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.tok},body:b?JSON.stringify(b):undefined})}catch(e){throw new Error('تعذّر الاتصال. تحقق من الإنترنت وحاول مجدداً.')}
@@ -156,8 +159,8 @@ function hero(){const m=miss(),tot=F.length+Object.keys(DK).length,done=tot-m.le
 function tabs(){const n=next();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" ${S.tab===k?'aria-current="page"':''}>${ic(k)}${l}${(k===n.tab&&miss().length)?'<i class="dot" title="بقي ما يلزم إكماله"></i>':''}</button>`).join('')}
 
 // ---------- الأقسام ----------
-async function go(k){S.tab=k;tabs();if(k==='docs'){try{S.docs=await api('GET','/docs')}catch(e){}}if(S.tab===k)render();window.scrollTo({top:0})}
-function render(){$('#pane').innerHTML=({me:pMe,ev:pEv,docs:pDocs,crs:pCrs})[S.tab]()+`<p class="foot">رابطك الخاص صالح حتى ${fmt(S.me.exp)}</p>`;if(S.tab==='me')$('#fm').onsubmit=save}
+async function go(k){S.tab=k;tabs();if(k==='docs'){try{S.docs=await api('GET','/docs')}catch(e){}}if(k==='req'){try{S.rq=await api('GET','/requests')}catch(e){S.rq={targets:[],items:[]}}}if(S.tab===k)render();window.scrollTo({top:0})}
+function render(){$('#pane').innerHTML=({me:pMe,ev:pEv,docs:pDocs,crs:pCrs,req:pReq})[S.tab]()+`<p class="foot">رابطك الخاص صالح حتى ${fmt(S.me.exp)}</p>`;if(S.tab==='me')$('#fm').onsubmit=save;if(S.tab==='req')reqInit()}
 const pMe=()=>`<h2>بياناتي</h2><p class="lead">هذه بياناتك في سجلات المنظمة. راجعها وصحّح ما يلزم ثم احفظ.</p><form id="fm">${F.map(([k,l,t,a])=>`<label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" type="${t}" autocomplete="${a}" value="${esc(S.me[k])}" ${k==='phone'?'inputmode="tel"':''}>`).join('')}<p class="hint">رقم الهاتف هو ما يُطلب منك (آخر 4 أرقام) عند فتح هذا الرابط، فاكتبه صحيحاً.</p><div class="err" id="fe" role="alert"></div><button class="btn full" id="sv">حفظ البيانات</button></form>`;
 async function save(e){e.preventDefault();const b={};F.forEach(f=>b[f[0]]=$('#f_'+f[0]).value.trim());$('#sv').disabled=true;$('#fe').textContent='';
  try{await api('PUT','/me',b);Object.assign(S.me,b);hero();toast('تم حفظ بياناتك')}catch(x){$('#fe').textContent=x.message}$('#sv').disabled=false}
@@ -171,6 +174,20 @@ const cRow=c=>`<li class="crow"><div><b>${esc(c.name)}</b><small>${c.date?fmt(c.
 const pCrs=()=>{const o=S.courses.filter(c=>c.open).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1),p=S.courses.filter(c=>!c.open);
  return`<h2>الدورات</h2><p class="lead">قدّم على الدورات المفتوحة، وسيصلك موعدها من المنظمة.</p>`+(o.length?`<ul class="list">${o.map(cRow).join('')}</ul>`:'<div class="empty"><b>لا توجد دورات مفتوحة الآن</b>ستظهر هنا الدورات الجديدة عند الإعلان عنها.</div>')+(p.length?`<p class="sub">دورات سابقة</p><ul class="list">${p.map(cRow).join('')}</ul>`:'')};
 async function cap(id,on){const c=S.courses.find(x=>x.id===id);try{await api(on?'POST':'DELETE','/courses/'+id);c.applied=!!on;render();toast(on?'تم التقديم على الدورة':'أُلغي تقديمك على الدورة')}catch(x){toast(x.message)}}
+
+// ---------- طلبات إلى الجهات والوزارات ----------
+let RIM=[];
+const pReq=()=>{const q=S.rq||{targets:[],items:[]};return`<h2>طلباتي</h2><p class="lead">اختر الجهة أو الوزارة، واكتب توضيحاً لطلبك، وأرفق حتى 3 صور إن لزم. سيراجعه موظف المنظمة.</p>
+ <form id="rqf" class="req-f" autocomplete="off"><label for="q_t">الجهة أو الوزارة</label><select id="q_t">${q.targets.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+ <div id="q_ow" hidden><label for="q_o">اسم الجهة</label><input id="q_o" type="text" maxlength="120"></div>
+ <label for="q_x">النص التوضيحي</label><textarea id="q_x" maxlength="2000" placeholder="اشرح طلبك بوضوح"></textarea>
+ <label for="q_i">الصور (حتى 3)</label><input id="q_i" type="file" accept="image/*" multiple><div class="thumbs" id="q_p"></div>
+ <div class="err" id="q_e" role="alert"></div><button class="btn full" id="q_b">إرسال الطلب</button></form>
+ <p class="sub">طلباتي السابقة</p>${q.items.length?`<ul class="list rq">${q.items.map(x=>`<li><div class="r1"><div><b>${esc(x.target)}</b><small>${fmt(x.at)}${x.imgs?' · '+x.imgs+' صور':''}</small></div><span class="tag ${x.status==='منجز'?'g':''}">${esc(x.status)}</span></div><p>${esc(x.text)}</p>${x.note?`<div class="nt">ملاحظة المنظمة: ${esc(x.note)}</div>`:''}</li>`).join('')}</ul>`:'<div class="empty"><b>لا توجد طلبات بعد</b>ستظهر طلباتك وحالتها هنا.</div>'}`};
+function reqInit(){RIM=[];$('#q_t').onchange=e=>{$('#q_ow').hidden=e.target.value!=='جهة أخرى'};
+ $('#q_i').onchange=async e=>{const th=$('#q_p');th.innerHTML='';RIM=[];$('#q_e').textContent='';try{for(const f of [...e.target.files].slice(0,3)){const d=await shrink(f);RIM.push(d);th.insertAdjacentHTML('beforeend',`<img src="${d}" alt="">`)}}catch(x){$('#q_e').textContent=x.message;RIM=[];th.innerHTML=''}};
+ $('#rqf').onsubmit=async e=>{e.preventDefault();$('#q_b').disabled=true;$('#q_e').textContent='';
+  try{await api('POST','/requests',{target:$('#q_t').value,other:$('#q_o').value,text:$('#q_x').value,imgs:RIM});S.rq=await api('GET','/requests');RIM=[];render();toast('تم إرسال طلبك')}catch(x){$('#q_e').textContent=x.message;$('#q_b').disabled=false}}}
 
 $('#out').onclick=()=>location.reload();
 </script>
