@@ -44,6 +44,9 @@ input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:#ffffff1c;border:1px solid #ffffff30;border-radius:999px;padding:1px 14px;font-size:14px}.chip.g{background:#c19a3b26;border-color:#c19a3b66;color:#f3e3b0}
 .prog{margin-top:16px}
+.edn{border:1px solid var(--gold);background:#c19a3b14;border-radius:16px;padding:12px 16px;margin:0 0 18px}
+.edn b{display:block;margin-bottom:6px}.edn ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.edn s{color:var(--mut)}.edn.ok{border-color:var(--g);background:#2f9a5c14}.edn.no{border-color:#b3392f;background:#b3392f14}
 .pt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:#cfe0d5;margin-bottom:8px}.pt b{font-size:18px;color:#fff;font-family:"Reem Kufi",sans-serif}
 .bar{height:10px;border-radius:99px;background:#ffffff22;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e1bd5a,#c19a3b);border-radius:99px;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
 .nx{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:14.5px;color:#eaf2ec;line-height:1.5}
@@ -177,7 +180,7 @@ async function enter(){const[me,docs,courses]=await Promise.all([api('GET','/me'
 
 // ---------- الترويسة والتقدّم ----------
 const dkeys=()=>S.me.docsOn?Object.keys(DK):[]; // المستمسكات تُحسب وتظهر فقط عندما يفعّلها المدير من الإعدادات
-const miss=()=>[...F.filter(f=>!String(S.me[f[0]]||'').trim()).map(f=>({tab:'me',t:'أكمل بياناتك: '+f[1].split(' (')[0]})),...dkeys().filter(k=>!S.docs[k]).map(k=>({tab:'me',t:'ارفع: '+DK[k]}))];
+const miss=()=>[...F.filter(f=>!String(pv(f[0])||'').trim()).map(f=>({tab:'me',t:'أكمل بياناتك: '+f[1].split(' (')[0]})),...dkeys().filter(k=>!S.docs[k]).map(k=>({tab:'me',t:'ارفع: '+DK[k]}))];
 const next=()=>miss()[0]||{tab:'ev',t:''};
 function hero(){const m=miss(),tot=F.length+dkeys().length,done=tot-m.length,pc=Math.round(done/tot*100);
  $('#hn').textContent=S.me.name;$('#hu').textContent=S.me.unit;
@@ -187,10 +190,15 @@ function tabs(){const n=next();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button o
 
 // ---------- الأقسام ----------
 async function go(k){S.tab=k;tabs();if(k==='me'&&S.me.docsOn){try{S.docs=await api('GET','/docs')}catch(e){}}if(k==='req'){try{S.rq=await api('GET','/requests')}catch(e){S.rq={targets:[],items:[]}}}if(S.tab===k)render();window.scrollTo({top:0})}
-function render(){$('#pane').innerHTML=({me:()=>pMe()+(S.me.docsOn?'<div style="margin-top:34px">'+pDocs()+'</div>':''),ev:pEv,crs:pCrs,req:pReq})[S.tab]()+`<p class="foot">رابطك الخاص صالح حتى ${fmt(S.me.exp)}</p>`;if(S.tab==='me')$('#fm').onsubmit=save;if(S.tab==='req')reqInit()}
-const pMe=()=>`<h2>بياناتي</h2><p class="lead">هذه بياناتك في سجلات المنظمة. راجعها وصحّح ما يلزم ثم احفظ.</p><form id="fm">${F.map(([k,l,t,a])=>`<label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" type="${t}" autocomplete="${a}" value="${esc(S.me[k])}" ${k==='phone'?'inputmode="tel"':''}>`).join('')}<p class="hint">رقم الهاتف هو ما يُطلب منك (آخر 4 أرقام) عند فتح هذا الرابط، فاكتبه صحيحاً.</p><div class="err" id="fe" role="alert"></div><button class="btn full" id="sv">حفظ البيانات</button></form>`;
+function render(){$('#pane').innerHTML=({me:()=>pMe()+(S.me.docsOn?'<div style="margin-top:34px">'+pDocs()+'</div>':''),ev:pEv,crs:pCrs,req:pReq})[S.tab]();if(S.tab==='me')$('#fm').onsubmit=save;if(S.tab==='req')reqInit()}
+// تعديل البيانات يُرسل كطلب للإدارة (القديم ← الجديد) ولا يُحفظ مباشرة
+const ck=k=>k==='edu'?'education':k,pend=()=>S.me.edit&&S.me.edit.status==='جديد'?S.me.edit.changes:null,pv=k=>{const p=pend();return p&&p[ck(k)]?p[ck(k)].to:S.me[k]};
+const edBox=()=>{const e=S.me.edit;if(!e)return'';const LB=Object.fromEntries(F.map(f=>[ck(f[0]),f[1].split(' (')[0]]));
+ if(e.status==='جديد')return`<div class="edn"><b>طلب تعديلك بانتظار موافقة الإدارة</b><ul>${Object.entries(e.changes).map(([k,v])=>`<li>${LB[k]||k}: <s>${esc(v.from)||'—'}</s> ← <b style="display:inline;margin:0">${esc(v.to)||'—'}</b></li>`).join('')}</ul></div>`;
+ return e.status==='مقبول'?'<div class="edn ok"><b style="margin:0">تمت الموافقة على آخر طلب تعديل، وتم تحديث بياناتك.</b></div>':'<div class="edn no"><b style="margin:0">رُفض آخر طلب تعديل، وبقيت بياناتك كما هي.</b></div>'};
+const pMe=()=>`<h2>بياناتي</h2><p class="lead">هذه بياناتك في سجلات المنظمة. عدّل ما يلزم وأرسل الطلب، وتُحدَّث بياناتك بعد موافقة الإدارة.</p>${edBox()}<form id="fm">${F.map(([k,l,t,a])=>`<label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" type="${t}" autocomplete="${a}" value="${esc(pv(k))}" ${k==='phone'?'inputmode="tel"':''}>`).join('')}<p class="hint">رقم الهاتف هو ما يُطلب منك (آخر 4 أرقام) عند فتح هذا الرابط، فاكتبه صحيحاً.</p><div class="err" id="fe" role="alert"></div><button class="btn full" id="sv">إرسال طلب التعديل</button></form>`;
 async function save(e){e.preventDefault();const b={};F.forEach(f=>b[f[0]]=$('#f_'+f[0]).value.trim());$('#sv').disabled=true;$('#fe').textContent='';
- try{await api('PUT','/me',b);Object.assign(S.me,b);hero();toast('تم حفظ بياناتك')}catch(x){$('#fe').textContent=x.message}$('#sv').disabled=false}
+ try{await api('PUT','/me',b);S.me=await api('GET','/me');hero();render();toast('أُرسل طلب التعديل إلى الإدارة')}catch(x){$('#fe').textContent=x.message;$('#sv').disabled=false}}
 const pEv=()=>{const l=S.me.evals,avg=l.reduce((s,e)=>s+e.score,0)/(l.length||1);
  return`<h2>تقييماتي</h2>`+(l.length?`<div class="avg"><b>${avg.toFixed(1)}</b><div><span class="stars big">${stars(Math.round(avg))}</span><small style="display:block;color:var(--mut)">المعدل من 5، وعدد التقييمات ${l.length}</small></div></div><ul class="list">${l.map(e=>`<li><div class="r1"><span class="stars">${stars(e.score)}</span><small>${fmt(e.date)}</small></div>${e.note?`<p>${esc(e.note)}</p>`:''}</li>`).join('')}</ul>`:`<div class="empty"><b>لا توجد تقييمات بعد</b>تظهر هنا تقييماتك عندما يسجّلها مسؤولك.</div>`)};
 const pDocs=()=>`<h2>مستمسكاتي</h2><p class="lead">صوّر كل مستمسك بوضوح وإضاءة جيدة وبحوافه كاملة. تُحفظ الصور بشكل خاص ولا يطّلع عليها إلا المخوّلون في المنظمة.</p><div class="docs">${Object.keys(DK).map(k=>`<div class="doc ${S.docs[k]?'has':''}" id="dk_${k}"><div class="pv">${S.docs[k]?`<img src="${esc(S.docs[k])}" alt="${DK[k]}">`:ic('cam',1.5)}</div><b>${DK[k]}</b><span class="st">${S.docs[k]?'تم الرفع':'لم يُرفع بعد'}</span><label class="btn sm ${S.docs[k]?'ghost':''}">${S.docs[k]?'استبدال الصورة':'رفع صورة'}<input type="file" accept="image/*" hidden onchange="up('${k}',this)"></label></div>`).join('')}</div>`;

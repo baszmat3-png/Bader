@@ -9,14 +9,14 @@ const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSes
 const PERMS = ['add', 'edit', 'del', 'att', 'rep', 'usr', 'crs', 'docs', 'req'];
 const DOCS = { id_front: 1, id_back: 1, res_front: 1, res_back: 1, passport: 1, photo: 1 }, BUCKET = 'member-docs';
 sb.storage.createBucket(BUCKET, { public: false }).then(() => {}, () => {}); // خاص: الوصول عبر روابط موقّعة مؤقتة فقط
-const LINK_DAYS = 14, MAX_FAILS = 5, MS = JWT_SECRET + ':member'; // رابط العضو: مدته، المحاولات الخاطئة المسموحة، وسر توقيع منفصل عن جلسات الموظفين
+const LINK_DAYS = 36500 /* الرابط بلا مدة انتهاء: يبقى صالحاً حتى يجدّده الموظف أو يلغيه */, MAX_FAILS = 5, MS = JWT_SECRET + ':member'; // رابط العضو: مدته، المحاولات الخاطئة المسموحة، وسر توقيع منفصل عن جلسات الموظفين
 
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 const j200 = express.json({ limit: '200kb' }), j3m = express.json({ limit: '3mb' }), j8m = express.json({ limit: '8mb' });
 app.use((q, s, n) => /^\/api\/((members\/[^/]+|m|portal)\/docs\/|(m|portal)\/requests)/.test(q.path) ? n() : j200(q, s, n));
-const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة', 'POST /mlinks': 'إنشاء رابط عضو', 'DELETE /mlinks': 'إلغاء رابط عضو', 'PUT /requests': 'تحديث طلب عضو', 'POST /signups': 'معالجة طلب انتساب', 'DELETE /requests': 'حذف طلب عضو' };
+const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة', 'POST /mlinks': 'إنشاء رابط عضو', 'DELETE /mlinks': 'إلغاء رابط عضو', 'PUT /requests': 'تحديث طلب عضو', 'POST /signups': 'معالجة طلب انتساب', 'POST /medits': 'معالجة طلب تعديل بيانات', 'DELETE /requests': 'حذف طلب عضو' };
 app.use('/api', (q, s, n) => {
   if (q.method !== 'GET') s.on('finish', () => {
     const a = q.path.split('/')[3] === 'docs' ? ({ POST: 'رفع مستمسك', DELETE: 'حذف مستمسك' })[q.method] : ACT[q.method + ' /' + q.path.split('/')[1]];
@@ -182,7 +182,7 @@ const mauth = async (q, s, n) => {
       if (!m) return fail(s, 401, 'انتهت الجلسة'); q.l = { member_id: x.m, expires_at: new Date(x.exp * 1000).toISOString() }; q.mn = m.name + ' (عضو)'; return n();
     }
     const { data: l } = await sb.from('member_links').select('*').eq('id', t.l).maybeSingle();
-    if (!l || new Date(l.expires_at) < new Date() || l.fails >= MAX_FAILS) return fail(s, 401, 'انتهت الجلسة أو الرابط');
+    if (!l || l.fails >= MAX_FAILS) return fail(s, 401, 'انتهت الجلسة أو الرابط');
     const { data: m } = await sb.from('members').select('name').eq('id', l.member_id).maybeSingle();
     if (!m) return fail(s, 401, 'انتهت الجلسة أو الرابط');
     q.l = l; q.mn = m.name + ' (عضو)'; n();
@@ -191,7 +191,7 @@ const mauth = async (q, s, n) => {
 app.post('/api/m/verify', A(async (q, s) => {
   const { t, p } = q.body || {};
   const { data: l } = await sb.from('member_links').select('*').eq('token_hash', hashT(t)).maybeSingle();
-  if (!l || new Date(l.expires_at) < new Date()) return fail(s, 404, 'الرابط غير صالح أو منتهي. اطلب رابطاً جديداً من الموظف');
+  if (!l) return fail(s, 404, 'الرابط غير صالح أو ملغى. اطلب رابطاً جديداً من الموظف');
   const n = ok(await sb.rpc('member_link_fail', { lid: l.id })); // يُحتسب الخطأ قبل المقارنة وبشكل ذرّي، فلا تنفع الطلبات المتوازية
   if (n > MAX_FAILS) return fail(s, 423, 'تم قفل الرابط بعد محاولات خاطئة. اطلب رابطاً جديداً من الموظف');
   const { data: m } = await sb.from('members').select('phone,name').eq('id', l.member_id).maybeSingle(), d = last4(m && m.phone);
@@ -206,14 +206,23 @@ app.post('/api/m/verify', A(async (q, s) => {
 app.get('/api/m/me', mauth, A(async (q, s) => {
   const { data: m } = await sb.from('members').select('name,phone,addr,job,education,unit,status').eq('id', q.l.member_id).maybeSingle();
   const evals = ok(await sb.from('evaluations').select('date,score,note').eq('member_id', q.l.member_id).order('date', { ascending: false }).limit(100));
-  s.json({ name: m.name, phone: m.phone || '', addr: m.addr || '', job: m.job || '', edu: m.education || '', unit: m.unit, exp: q.l.expires_at, evals, docsOn: await portalDocsOn() });
+  const ed = ok(await sb.from('member_edits').select('status,changes,created_at,handled_at').eq('member_id', q.l.member_id).order('created_at', { ascending: false }).limit(1))[0];
+  const edit = ed && (ed.status === 'جديد' || (ed.handled_at && Date.now() - new Date(ed.handled_at) < 7 * 864e5)) ? { status: ed.status, changes: ed.changes, at: ed.created_at } : null; // الطلب المعلّق، أو نتيجة آخر طلب خلال 7 أيام
+  s.json({ name: m.name, phone: m.phone || '', addr: m.addr || '', job: m.job || '', edu: m.education || '', unit: m.unit, evals, edit, docsOn: await portalDocsOn() });
 }));
-app.put('/api/m/me', mauth, A(async (q, s) => { // يعدّل بياناته فقط
-  const b = q.body || {}, o = { name: String(b.name || '').trim().slice(0, 120), phone: String(b.phone || '').trim().slice(0, 30), addr: String(b.addr || '').trim().slice(0, 300), job: String(b.job || '').trim().slice(0, 80), education: String(b.edu || '').trim().slice(0, 120) };
-  if (!o.name) return fail(s, 400, 'اكتب اسمك');
-  if (last4(o.phone).length < 4) return fail(s, 400, 'رقم الهاتف غير صالح (يلزم 4 أرقام على الأقل)');
-  ok(await sb.from('members').update(o).eq('id', q.l.member_id));
-  audit(q.mn, 'تحديث بيانات العضو', o.name); s.json({ ok: 1 });
+// تعديل البيانات لا يُحفظ مباشرة: يُنشأ طلب (القديم ← الجديد) ينتظر موافقة الإدارة. طلب معلّق واحد لكل عضو، والجديد يحلّ محله.
+const EF = { name: 'الاسم', phone: 'الهاتف', addr: 'السكن', job: 'المهنة', education: 'التحصيل الدراسي' };
+app.put('/api/m/me', mauth, A(async (q, s) => {
+  const b = q.body || {}, nw = { name: String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 120), phone: String(b.phone || '').trim().slice(0, 30), addr: String(b.addr || '').trim().slice(0, 300), job: String(b.job || '').trim().slice(0, 80), education: String(b.edu || '').trim().slice(0, 120) };
+  if (!nw.name) return fail(s, 400, 'اكتب اسمك');
+  if (last4(nw.phone).length < 4) return fail(s, 400, 'رقم الهاتف غير صالح (يلزم 4 أرقام على الأقل)');
+  const { data: cur } = await sb.from('members').select('name,phone,addr,job,education').eq('id', q.l.member_id).maybeSingle(); if (!cur) return fail(s, 404, 'العضو غير موجود');
+  const ch = {}; for (const k of Object.keys(EF)) { const o = String(cur[k] || '').trim(); if (o !== nw[k]) ch[k] = { from: o, to: nw[k] }; }
+  if (!Object.keys(ch).length) return fail(s, 400, 'لم تغيّر أي بيانات');
+  const pend = ok(await sb.from('member_edits').select('id').eq('member_id', q.l.member_id).eq('status', 'جديد').limit(1))[0];
+  if (pend) ok(await sb.from('member_edits').update({ changes: ch, created_at: new Date().toISOString() }).eq('id', pend.id));
+  else ok(await sb.from('member_edits').insert({ member_id: q.l.member_id, changes: ch }));
+  audit(q.mn, 'طلب تعديل بيانات', cur.name); s.json({ ok: 1 });
 }));
 app.get('/api/m/docs', mauth, A(async (q, s) => s.json((await portalDocsOn()) ? await docUrls(q.l.member_id) : {}))); // المفتاح مطفأ: لا صور ولا روابط
 app.post('/api/m/docs/:kind', mauth, j3m, A(async (q, s) => {
@@ -365,6 +374,22 @@ app.post('/api/signups/:id/:act', SG, A(async (q, s) => {
   if (!u || !inScope(q.u, unit)) return fail(s, 400, 'اختر إدارية صالحة ضمن صلاحياتك');
   const m = await sb.from('members').insert(f2m({ name: r.name, type: (q.body || {}).type, unit, phone: r.phone, addr: r.addr, job: r.job, edu: r.education, birth: r.birth_date })).select('id').single();
   if (m.error) return fail(s, 400, 'تعذر إضافة العضو'); ok(await sb.from('member_signups').update({ status: 'مقبول', handled_by: q.u.name }).eq('id', r.id)); s.json({ ok: 1 });
+}));
+
+// ---- طلبات تعديل بيانات الأعضاء (للموظف بصلاحية edit ونطاق إدارياته): عرض القديم والجديد ثم قبول أو رفض
+const ME = auth('edit');
+app.get('/api/medits', ME, A(async (q, s) => s.json(ok(await sb.from('member_edits').select('id,changes,created_at,members(name,unit)').eq('status', 'جديد').order('created_at')).filter(r => r.members && inScope(q.u, r.members.unit)).map(r => ({ id: r.id, name: r.members.name, unit: r.members.unit, ch: r.changes, at: r.created_at })))));
+app.post('/api/medits/:id/:act', ME, A(async (q, s) => {
+  const { data: r } = await sb.from('member_edits').select('*, members(name,unit)').eq('id', q.params.id).eq('status', 'جديد').maybeSingle();
+  if (!r || !r.members || !inScope(q.u, r.members.unit)) return fail(s, 404, 'الطلب غير موجود أو عولج مسبقاً');
+  q.ln = r.members.name; const done = st => sb.from('member_edits').update({ status: st, handled_by: q.u.name, handled_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'جديد');
+  if (q.params.act === 'reject') { ok(await done('مرفوض')); return s.json({ ok: 1 }); }
+  if (q.params.act !== 'approve') return fail(s, 400, 'إجراء غير صالح');
+  const o = {}; for (const k of Object.keys(EF)) if (r.changes && r.changes[k]) o[k] = String(r.changes[k].to || '').trim();
+  if ('name' in o && !o.name) return fail(s, 400, 'الاسم الجديد فارغ');
+  if ('phone' in o && last4(o.phone).length < 4) return fail(s, 400, 'رقم الهاتف الجديد غير صالح');
+  if (Object.keys(o).length) ok(await sb.from('members').update(o).eq('id', r.member_id));
+  ok(await done('مقبول')); s.json({ ok: 1 });
 }));
 
 // ---- إدارة الطلبات (للموظف: صلاحية req ونطاق إدارياته)
