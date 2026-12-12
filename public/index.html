@@ -92,7 +92,7 @@ dialog.drw{margin:0;inset:0 auto 0 0;height:100vh;max-height:100vh;width:min(500
 </head>
 <body>
 <div id="login"><div class="lhero"><h1>أنصار الإمام المهدي (عج)</h1><p>منظمة بدر — منصة إدارة بيانات تنظيمات بغداد</p><ul><li>سجل المجاهدين وأبنائهم وربط العوائل</li><li>حضور وغياب ومتابعة تلقائية للمنقطعين</li><li>تقييمات دورية وتقارير Excel وWord</li><li>صلاحيات دقيقة لكل موظف وسجل عمليات كامل</li></ul></div>
-<div class="lside"><form class="lbox" onsubmit="return false"><h2>تسجيل الدخول</h2><p>أدخل بيانات حسابك للمتابعة</p><label>اسم المستخدم</label><input id="lu" autocomplete="username"><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password"><label class="chk" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="lr" checked style="width:auto">تذكّرني على هذا الجهاز (30 يوماً)</label><div class="err" id="le"></div><button class="btn" style="width:100%;justify-content:center" id="lb">دخول</button></form></div></div>
+<div class="lside"><form class="lbox" onsubmit="return false"><h2>تسجيل الدخول</h2><p>أدخل بيانات حسابك للمتابعة</p><label>اسم المستخدم</label><input id="lu" autocomplete="username"><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password"><p style="margin:10px 0;color:var(--mut);font-size:13px">يبقى دخولك محفوظاً على هذا الجهاز سنة كاملة، ولا يُطلب منك الدخول عند تحديث الصفحة.</p><div class="err" id="le"></div><button class="btn" style="width:100%;justify-content:center" id="lb">دخول</button></form></div></div>
 
 <div id="app">
 <aside id="sd"><div class="brand"><b>أنصار الإمام المهدي</b><span>منظمة بدر – تنظيمات بغداد</span></div><div id="nav"></div>
@@ -129,14 +129,32 @@ const rt=r=>r===null?'<span class="tag">—</span>':`<span class="tag ${r>=70?'g
 
 const SK='bader_session';
 const keep=t=>{try{localStorage.setItem(SK,t)}catch(e){}},forget=()=>{try{localStorage.removeItem(SK)}catch(e){}};
-async function enter(r){tok=r.token;me=r.me;await load();$('#login').style.display='none';$('#app').style.display='block';$('#who').innerHTML='<b>'+esc(me.name)+'</b><br><small>'+(me.admin?'مدير النظام':'موظف')+'</small>';$('#mav').textContent=ini(me.name);$('#dt').textContent=new Date().toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long'});go('dash')}
+async function enter(r){tok=r.token;me=r.me;await load();$('#login').style.display='none';$('#app').style.display='block';$('#who').innerHTML='<b>'+esc(me.name)+'</b><br><small>'+(me.admin?'مدير النظام':'موظف')+'</small>';$('#mav').textContent=ini(me.name);$('#dt').textContent=new Date().toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long'});go('dash');startPoll()}
 function logout(){forget();location.reload()}
-$('#lb').onclick=async()=>{try{const rm=$('#lr').checked,r=await api('POST','/login',{u:$('#lu').value.trim(),p:$('#lp').value,r:rm});if(rm)keep(r.token);else forget();await enter(r)}catch(e){$('#le').textContent=e.message}};
-(async()=>{let t='';try{t=localStorage.getItem(SK)||''}catch(e){}if(!t)return;tok=t;try{const r=await api('GET','/me');await enter({token:t,me:r.me})}catch(e){tok='';forget()}})();
+$('#lb').onclick=async()=>{try{const r=await api('POST','/login',{u:$('#lu').value.trim(),p:$('#lp').value});keep(r.token);await enter(r)}catch(e){$('#le').textContent=e.message}};
+// الدخول محفوظ سنة كاملة. لا يُمسح إلا إذا رفضه الخادم فعلاً (انتهت الجلسة)؛ انقطاع الشبكة أو خلل القاعدة المؤقت يُعاد معه المحاولة بدل الخروج
+(async()=>{let t='';try{t=localStorage.getItem(SK)||''}catch(e){}if(!t)return;tok=t;
+ for(let i=0;i<40;i++){try{const r=await api('GET','/me');await enter({token:t,me:r.me});return}catch(e){if(!tok||e.message==='انتهت الجلسة'){tok='';forget();$('#le').textContent='';return}$('#le').textContent='جارٍ الاتصال بالخادم…';await new Promise(z=>setTimeout(z,2500))}}
+ $('#le').textContent='تعذّر الاتصال بالخادم. أعد تحميل الصفحة.'})();
+
+// ===== التحديث التلقائي: عدّاد الطلبات الجديدة يُفحص كل 8 ثوانٍ، فتظهر الطلبات والتقديمات دون تحديث الصفحة =====
+let pend={},pendInit=false,stale=false,pollOn=false;const T0=document.title;
+const PMSG={reg:'وصل طلب انتساب جديد',edt:'وصل طلب تعديل بيانات جديد',req:'وصل طلب جديد من أحد الأعضاء',crs:'تقدّم عضو على دورة'};
+const typing=()=>{const a=document.activeElement;return !!a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#v').contains(a)};
+async function refreshView(){try{if(view==='reg')await regs();else if(view==='edt')await medits();else if(view==='req')await reqs();else if(view==='crs'&&cx.tab==='co'){await load();crs()}}catch(e){}}
+async function poll(){if(!tok||document.hidden||$('#app').style.display==='none')return;
+ let r;try{r=await api('GET','/pending')}catch(e){return}
+ const o=pend,first=!pendInit;pend=r;pendInit=true;drawNav();
+ const tot=(r.reg||0)+(r.edt||0)+(r.req||0);document.title=(tot?'('+tot+') ':'')+T0;
+ if(first)return;
+ for(const k in r){if(r[k]>(o[k]||0))toast(PMSG[k]);if(r[k]!==o[k]&&view===k)stale=true}
+ if(stale&&!typing()){stale=false;await refreshView()}}
+function startPoll(){if(pollOn)return;pollOn=true;setInterval(poll,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});poll()}
 $('#lp').onkeydown=e=>{if(e.key==='Enter')$('#lb').click()};
 
-function go(v){view=v;$('#sd').classList.remove('open');const need=myMembers().filter(m=>streak(m)>=3).length;
- $('#nav').innerHTML=NAV.filter(i=>!i[3]||(i[3]==='admin'?me.admin:can(i[3]))).map(i=>`<button class="nav ${i[0]===v?'on':''}" onclick="go('${i[0]}')">${ic(i[2])}${i[1]}${i[0]==='follow'&&need?`<span class="n">${need}</span>`:''}</button>`).join('');
+function drawNav(){const need=myMembers().filter(m=>streak(m)>=3).length;
+ $('#nav').innerHTML=NAV.filter(i=>!i[3]||(i[3]==='admin'?me.admin:can(i[3]))).map(i=>{const n=i[0]==='follow'?need:(['reg','edt','req'].includes(i[0])?(pend[i[0]]||0):0);return`<button class="nav ${i[0]===view?'on':''}" onclick="go('${i[0]}')">${ic(i[2])}${i[1]}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')}
+function go(v){view=v;stale=false;$('#sd').classList.remove('open');drawNav();
  window.scrollTo(0,0);({dash,mem,fam,att,follow,ev,units,crs,req:reqs,reg:regs,edt:medits,rep,usr,log,set})[v]()}
 function gs(v){const b=$('#gsr');v=v.trim();if(!v){b.style.display='none';return}const l=myMembers().filter(m=>(m.name+m.phone).includes(v)).slice(0,6);b.innerHTML=l.map(m=>`<div onclick="prof('${m.id}');$('#gsr').style.display='none'"><b>${esc(m.name)}</b><span>${esc(m.unit)}</span></div>`).join('')||'<div>لا نتائج</div>';b.style.display='block'}
 
