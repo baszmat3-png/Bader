@@ -172,3 +172,19 @@ create table if not exists member_requests (
 );
 alter table member_requests enable row level security;
 create index if not exists idx_req_member on member_requests(member_id, created_at desc);
+
+-- ====== الإصدار 7: طلبات الانتساب (تسجيل ذاتي بانتظار موافقة الموظف) — آمن للتشغيل أكثر من مرة ======
+create table if not exists member_signups (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  phone text not null,
+  addr text default '',
+  job text default '',
+  education text default '',
+  birth_date date,
+  status text not null default 'جديد' check (status in ('جديد','مقبول','مرفوض')),
+  handled_by text default '',
+  created_at timestamptz default now()
+);
+alter table member_signups enable row level security;
+create index if not exists idx_signups_status on member_signups(status, created_at desc);

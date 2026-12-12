@@ -26,7 +26,7 @@ button,input{font:inherit;color:inherit}
 .gcard h1{font-size:28px;color:var(--g2);margin:4px 0 6px}
 .lead{color:var(--mut);font-size:15px;margin-bottom:16px}
 label{display:block;font-size:14px;font-weight:500;color:var(--mut);margin:16px 0 6px}
-input[type=text],input[type=tel]{width:100%;height:52px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--field)}
+input[type=text],input[type=tel],input[type=date]{width:100%;height:52px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--field)}
 input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
 #gd{height:64px;font-size:30px;letter-spacing:.55em;text-align:center;direction:ltr;font-weight:600;padding-inline-start:.55em}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer}
@@ -79,7 +79,7 @@ input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
 .lnk{background:none;border:0;color:var(--red);cursor:pointer;font-size:14px;padding:6px 0;text-decoration:underline}
 .cact{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 /* ---------- شريط التنقل ---------- */
-.tabs{position:fixed;z-index:5;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);background:var(--sheet);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 34px #0a3a2433;padding:6px}
+.tabs{position:fixed;z-index:5;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);background:var(--sheet);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 34px #0a3a2433;padding:6px}
 .tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;border-radius:16px;padding:7px 2px 6px;color:var(--mut);cursor:pointer;font-size:13px;font-weight:500}
 .tabs button[aria-current=page]{color:var(--g2);background:var(--g3);font-weight:600}
 .tabs svg{width:22px;height:22px}
@@ -95,8 +95,29 @@ input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 3px #0f613733}
   <div class="gcard">
     <p class="org">أنصار الإمام المهدي (عج) – منظمة بدر</p>
     <h1>ملفك الشخصي</h1>
-    <p class="lead">للدخول، اكتب آخر 4 أرقام من رقم هاتفك المسجّل لدى المنظمة.</p>
-    <form id="gf" autocomplete="off">
+    <div id="gp" hidden><p class="lead">كيف تريد المتابعة؟</p>
+      <button class="btn full" type="button" onclick="gv('find')">بحث عن عضو</button>
+      <button class="btn full ghost" type="button" onclick="gv('new')">إضافة جديد</button></div>
+    <form id="gfind" autocomplete="off" hidden>
+      <p class="lead">اكتب اسمك الكامل كما في سجلات المنظمة وآخر 4 أرقام من هاتفك المسجّل.</p>
+      <label for="fn">الاسم الكامل</label><input id="fn" type="text" maxlength="120" autocomplete="name">
+      <label for="fp">آخر 4 أرقام من الهاتف</label><input id="fp" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+      <div class="err" id="fe2" role="alert"></div>
+      <button class="btn full" id="fb">دخول</button><button class="btn full ghost" type="button" onclick="gv('pick')">رجوع</button>
+    </form>
+    <form id="gnew" autocomplete="off" hidden>
+      <p class="lead">سجّل بياناتك، وسيراجع موظف المنظمة طلبك ويضيفك بعد الموافقة.</p>
+      <label for="nn">الاسم الكامل (ثلاثي على الأقل)</label><input id="nn" type="text" maxlength="120" autocomplete="name">
+      <label for="np">رقم الهاتف</label><input id="np" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="07xxxxxxxxx">
+      <label for="na">السكن (المنطقة والمحلة)</label><input id="na" type="text" maxlength="200">
+      <label for="nj">المهنة</label><input id="nj" type="text" maxlength="80">
+      <label for="ne">التحصيل الدراسي</label><input id="ne" type="text" maxlength="120">
+      <label for="nb">تاريخ الولادة</label><input id="nb" type="date">
+      <div class="err" id="ne2" role="alert"></div>
+      <button class="btn full" id="nbtn">إرسال طلب الانتساب</button><button class="btn full ghost" type="button" onclick="gv('pick')">رجوع</button>
+    </form>
+    <p class="lead" id="gl" hidden>للدخول، اكتب آخر 4 أرقام من رقم هاتفك المسجّل لدى المنظمة.</p>
+    <form id="gf" autocomplete="off" hidden>
       <label for="gd">آخر 4 أرقام من الهاتف</label>
       <input id="gd" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-describedby="ge">
       <div class="err" id="ge" role="alert"></div>
@@ -133,7 +154,7 @@ const DK={id_front:'الهوية — الوجه',id_back:'الهوية — ال�
 const F=[['name','الاسم الكامل','text','name'],['phone','رقم الهاتف','tel','tel'],['addr','السكن (المنطقة والمحلة وأقرب نقطة دالة)','text','street-address'],['edu','التحصيل الدراسي','text','off'],['job','المهنة','text','off']];
 const IC={me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',ev:'M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 21l1.2-6.5L2.5 9.9 9.1 9z',docs:'M3 6h18v12H3zM7 11h5M7 14h3M16 12a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM13.5 15.5c.4-1 1.3-1.5 2.5-1.5s2.1.5 2.5 1.5',crs:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',req:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',cam:'M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z'};
 const ic=(n,w=1.8)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
-const TABS=[['me','بياناتي'],['ev','تقييماتي'],['docs','مستمسكاتي'],['crs','الدورات'],['req','طلباتي']];
+const TABS=[['me','بياناتي'],['ev','تقييماتي'],['crs','الدورات'],['req','طلباتي']];
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3000)}
 
 async function api(m,p,b){let r;try{r=await fetch('/api/m'+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.tok},body:b?JSON.stringify(b):undefined})}catch(e){throw new Error('تعذّر الاتصال. تحقق من الإنترنت وحاول مجدداً.')}
@@ -141,7 +162,12 @@ async function api(m,p,b){let r;try{r=await fetch('/api/m'+p,{method:m,headers:{
  if(!r.ok)throw new Error(j.error||'حدث خطأ. حاول مجدداً.');return j}
 
 // ---------- الدخول ----------
-if(!T){$('#ge').textContent='هذا الرابط غير مكتمل. افتحه من الرسالة التي وصلتك كما هو.';$('#gb').disabled=true}
+function gv(v){['gl','gf','gp','gfind','gnew'].forEach(i=>$('#'+i).hidden=true);if(v==='link'){$('#gl').hidden=false;$('#gf').hidden=false}else $('#'+({pick:'gp',find:'gfind',new:'gnew'})[v]).hidden=false}
+gv(T?'link':'pick');
+$('#gfind').onsubmit=async e=>{e.preventDefault();const p=nd($('#fp').value).replace(/\D/g,'');if(!$('#fn').value.trim()||p.length<4){$('#fe2').textContent='اكتب اسمك الكامل وآخر 4 أرقام.';return}
+ $('#fb').disabled=true;$('#fe2').textContent='';try{const r=await api('POST','/find',{name:$('#fn').value.trim(),p});S.tok=r.token;await enter()}catch(x){$('#fe2').textContent=x.message}$('#fb').disabled=false};
+$('#gnew').onsubmit=async e=>{e.preventDefault();$('#nbtn').disabled=true;$('#ne2').textContent='';
+ try{await api('POST','/signup',{name:$('#nn').value,phone:nd($('#np').value),addr:$('#na').value,job:$('#nj').value,edu:$('#ne').value,birth:$('#nb').value});$('#gnew').innerHTML='<p class="lead"><b>تم استلام طلبك.</b> سيراجعه موظف المنظمة ويتواصل معك. بعد الموافقة تستطيع الدخول من «بحث عن عضو».</p><button class="btn full ghost" type="button" onclick="location.reload()">رجوع</button>'}catch(x){$('#ne2').textContent=x.message;$('#nbtn').disabled=false}};
 $('#gf').onsubmit=async e=>{e.preventDefault();const p=nd($('#gd').value).replace(/\D/g,'');if(p.length<4){$('#ge').textContent='اكتب 4 أرقام.';return}
  $('#gb').disabled=true;$('#ge').textContent='';
  try{const r=await api('POST','/verify',{t:T,p});S.tok=r.token;await enter()}catch(x){$('#ge').textContent=x.message;$('#gd').select()}$('#gb').disabled=!T};
@@ -150,7 +176,7 @@ async function enter(){const[me,docs,courses]=await Promise.all([api('GET','/me'
  $('#gate').hidden=true;$('#portal').hidden=false;$('#gd').value='';hero();tabs();go(next().tab)}
 
 // ---------- الترويسة والتقدّم ----------
-const miss=()=>[...F.filter(f=>!String(S.me[f[0]]||'').trim()).map(f=>({tab:'me',t:'أكمل بياناتك: '+f[1].split(' (')[0]})),...Object.keys(DK).filter(k=>!S.docs[k]).map(k=>({tab:'docs',t:'ارفع: '+DK[k]}))];
+const miss=()=>[...F.filter(f=>!String(S.me[f[0]]||'').trim()).map(f=>({tab:'me',t:'أكمل بياناتك: '+f[1].split(' (')[0]})),...Object.keys(DK).filter(k=>!S.docs[k]).map(k=>({tab:'me',t:'ارفع: '+DK[k]}))];
 const next=()=>miss()[0]||{tab:'ev',t:''};
 function hero(){const m=miss(),tot=F.length+Object.keys(DK).length,done=tot-m.length,pc=Math.round(done/tot*100);
  $('#hn').textContent=S.me.name;$('#hu').textContent=S.me.unit;
@@ -159,8 +185,8 @@ function hero(){const m=miss(),tot=F.length+Object.keys(DK).length,done=tot-m.le
 function tabs(){const n=next();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" ${S.tab===k?'aria-current="page"':''}>${ic(k)}${l}${(k===n.tab&&miss().length)?'<i class="dot" title="بقي ما يلزم إكماله"></i>':''}</button>`).join('')}
 
 // ---------- الأقسام ----------
-async function go(k){S.tab=k;tabs();if(k==='docs'){try{S.docs=await api('GET','/docs')}catch(e){}}if(k==='req'){try{S.rq=await api('GET','/requests')}catch(e){S.rq={targets:[],items:[]}}}if(S.tab===k)render();window.scrollTo({top:0})}
-function render(){$('#pane').innerHTML=({me:pMe,ev:pEv,docs:pDocs,crs:pCrs,req:pReq})[S.tab]()+`<p class="foot">رابطك الخاص صالح حتى ${fmt(S.me.exp)}</p>`;if(S.tab==='me')$('#fm').onsubmit=save;if(S.tab==='req')reqInit()}
+async function go(k){S.tab=k;tabs();if(k==='me'){try{S.docs=await api('GET','/docs')}catch(e){}}if(k==='req'){try{S.rq=await api('GET','/requests')}catch(e){S.rq={targets:[],items:[]}}}if(S.tab===k)render();window.scrollTo({top:0})}
+function render(){$('#pane').innerHTML=({me:()=>pMe()+'<div style="margin-top:34px">'+pDocs()+'</div>',ev:pEv,crs:pCrs,req:pReq})[S.tab]()+`<p class="foot">رابطك الخاص صالح حتى ${fmt(S.me.exp)}</p>`;if(S.tab==='me')$('#fm').onsubmit=save;if(S.tab==='req')reqInit()}
 const pMe=()=>`<h2>بياناتي</h2><p class="lead">هذه بياناتك في سجلات المنظمة. راجعها وصحّح ما يلزم ثم احفظ.</p><form id="fm">${F.map(([k,l,t,a])=>`<label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" type="${t}" autocomplete="${a}" value="${esc(S.me[k])}" ${k==='phone'?'inputmode="tel"':''}>`).join('')}<p class="hint">رقم الهاتف هو ما يُطلب منك (آخر 4 أرقام) عند فتح هذا الرابط، فاكتبه صحيحاً.</p><div class="err" id="fe" role="alert"></div><button class="btn full" id="sv">حفظ البيانات</button></form>`;
 async function save(e){e.preventDefault();const b={};F.forEach(f=>b[f[0]]=$('#f_'+f[0]).value.trim());$('#sv').disabled=true;$('#fe').textContent='';
  try{await api('PUT','/me',b);Object.assign(S.me,b);hero();toast('تم حفظ بياناتك')}catch(x){$('#fe').textContent=x.message}$('#sv').disabled=false}
