@@ -16,7 +16,7 @@ app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 const j200 = express.json({ limit: '200kb' }), j3m = express.json({ limit: '3mb' }), j8m = express.json({ limit: '8mb' });
 app.use((q, s, n) => /^\/api\/((members\/[^/]+|m|portal)\/docs\/|(m|portal)\/requests)/.test(q.path) ? n() : j200(q, s, n));
-const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة', 'POST /mlinks': 'إنشاء رابط عضو', 'DELETE /mlinks': 'إلغاء رابط عضو', 'PUT /requests': 'تحديث طلب عضو', 'DELETE /requests': 'حذف طلب عضو' };
+const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة', 'POST /mlinks': 'إنشاء رابط عضو', 'DELETE /mlinks': 'إلغاء رابط عضو', 'PUT /requests': 'تحديث طلب عضو', 'POST /signups': 'معالجة طلب انتساب', 'DELETE /requests': 'حذف طلب عضو' };
 app.use('/api', (q, s, n) => {
   if (q.method !== 'GET') s.on('finish', () => {
     const a = q.path.split('/')[3] === 'docs' ? ({ POST: 'رفع مستمسك', DELETE: 'حذف مستمسك' })[q.method] : ACT[q.method + ' /' + q.path.split('/')[1]];
@@ -176,7 +176,11 @@ app.delete('/api/mlinks/:id', auth('edit'), A(async (q, s) => {
 // جلسة العضو: تُمنح بعد التحقق، وتُفحص من القاعدة في كل طلب (الإلغاء والانتهاء والقفل تسري فوراً)
 const mauth = async (q, s, n) => {
   try {
-    const t = jwt.verify((q.headers.authorization || '').slice(7), MS);
+    const tk = (q.headers.authorization || '').slice(7); let t;
+    try { t = jwt.verify(tk, MS); } catch (e) { // جلسة البحث (بدون رابط خاص)
+      const x = jwt.verify(tk, MS + ':s'); const { data: m } = await sb.from('members').select('name').eq('id', x.m).maybeSingle();
+      if (!m) return fail(s, 401, 'انتهت الجلسة'); q.l = { member_id: x.m, expires_at: new Date(x.exp * 1000).toISOString() }; q.mn = m.name + ' (عضو)'; return n();
+    }
     const { data: l } = await sb.from('member_links').select('*').eq('id', t.l).maybeSingle();
     if (!l || new Date(l.expires_at) < new Date() || l.fails >= MAX_FAILS) return fail(s, 401, 'انتهت الجلسة أو الرابط');
     const { data: m } = await sb.from('members').select('name').eq('id', l.member_id).maybeSingle();
@@ -317,6 +321,50 @@ const rqauth = async (q, s, n) => {
 };
 app.get('/api/portal/requests', rqauth, A(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await reqMine(q.pm.id)); }));
 app.post('/api/portal/requests', rqauth, j8m, A(async (q, s) => { s.set('Cache-Control', 'no-store'); const e = await reqCreate(q.pm.id, q.pm.name + ' (عضو)', q.body); if (e) return fail(s, 400, e); s.json({ ok: 1 }); }));
+
+// ---- مدخل الأعضاء العام: بحث عن عضو (بالاسم + آخر 4 أرقام) أو تسجيل ذاتي بانتظار موافقة الموظف
+const findFails = new Map(); // memberId -> { n, t }: قفل مؤقت بعد محاولات خاطئة، حماية من تخمين الأرقام
+app.use('/api/m/find', rateLimit({ windowMs: 15 * 60e3, max: 15, skipSuccessfulRequests: true, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
+app.use('/api/m/signup', rateLimit({ windowMs: 60 * 60e3, max: 5, message: { error: 'طلبات كثيرة، حاول لاحقاً' } }));
+app.post('/api/m/find', A(async (q, s) => {
+  const nk = nameKey((q.body || {}).name), p = last4((q.body || {}).p), bad = () => fail(s, 401, 'لم نجد عضواً بهذه البيانات. اكتب الاسم الكامل كما في السجل وآخر 4 أرقام من هاتفك');
+  if (nk.split(' ').length < 3 || nk.length > 120 || p.length !== 4) return bad();
+  const c = (await all(() => sb.from('members').select('id,name,phone').order('id'))).filter(m => nameKey(m.name) === nk);
+  if (c.length !== 1) return bad(); const m = c[0];
+  const f = findFails.get(m.id) || { n: 0, t: Date.now() }; if (Date.now() - f.t > 36e5) { f.n = 0; f.t = Date.now(); }
+  if (f.n >= 8) return fail(s, 423, 'تم إيقاف المحاولات مؤقتاً لهذا العضو. حاول بعد ساعة أو اطلب رابطاً خاصاً من الموظف');
+  if (last4(m.phone).length < 4 || last4(m.phone) !== p) { f.n++; findFails.set(m.id, f); return bad(); }
+  findFails.delete(m.id); audit(m.name + ' (عضو)', 'دخول عبر البحث', '');
+  s.json({ token: jwt.sign({ m: m.id }, MS + ':s', { expiresIn: '2h' }) });
+}));
+app.post('/api/m/signup', A(async (q, s) => {
+  const b = q.body || {}, name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 120), nk = nameKey(name);
+  let ph = digits(b.phone); if (ph.length === 10 && ph[0] !== '0') ph = '0' + ph;
+  if (nk.split(' ').length < 3) return fail(s, 400, 'اكتب الاسم الثلاثي على الأقل');
+  if (ph.length < 10 || ph.length > 13) return fail(s, 400, 'رقم الهاتف غير صالح');
+  const dup = 'تعذر التسجيل. إن كنت مسجلاً من قبل فاستخدم «بحث عن عضو»، وإلا فراجع مسؤول الإدارية';
+  const ms = await all(() => sb.from('members').select('name,phone').order('id'));
+  if (ms.some(m => nameKey(m.name) === nk || (digits(m.phone).slice(-10) && digits(m.phone).slice(-10) === ph.slice(-10)))) return fail(s, 409, dup);
+  const { data: pend } = await sb.from('member_signups').select('id,name,phone').eq('status', 'جديد');
+  if ((pend || []).some(x => nameKey(x.name) === nk || digits(x.phone).slice(-10) === ph.slice(-10))) return fail(s, 409, dup);
+  const bd = /^\d{4}-\d{2}-\d{2}$/.test(String(b.birth || '')) && +String(b.birth).slice(0, 4) >= 1930 ? b.birth : null;
+  const r = await sb.from('member_signups').insert({ name, phone: ph, addr: String(b.addr || '').slice(0, 200), job: String(b.job || '').slice(0, 80), education: String(b.edu || '').slice(0, 120), birth_date: bd });
+  if (r.error) return fail(s, 400, 'تعذر الحفظ'); audit('زائر', 'طلب انتساب', name); s.json({ ok: 1 });
+}));
+
+// ---- إدارة طلبات الانتساب (للموظف بصلاحية add)
+const SG = auth('add');
+app.get('/api/signups', SG, A(async (q, s) => s.json(ok(await sb.from('member_signups').select('*').eq('status', 'جديد').order('created_at')).map(r => ({ id: r.id, name: r.name, phone: r.phone, addr: r.addr || '', job: r.job || '', edu: r.education || '', birth: r.birth_date || '', at: r.created_at })))));
+app.post('/api/signups/:id/:act', SG, A(async (q, s) => {
+  const { data: r } = await sb.from('member_signups').select('*').eq('id', q.params.id).eq('status', 'جديد').maybeSingle(); if (!r) return fail(s, 404, 'الطلب غير موجود أو عولج مسبقاً');
+  q.ln = r.name;
+  if (q.params.act === 'reject') { ok(await sb.from('member_signups').update({ status: 'مرفوض', handled_by: q.u.name }).eq('id', r.id)); return s.json({ ok: 1 }); }
+  if (q.params.act !== 'approve') return fail(s, 400, 'إجراء غير صالح');
+  const unit = String((q.body || {}).unit || ''); const { data: u } = await sb.from('units').select('name').eq('name', unit).maybeSingle();
+  if (!u || !inScope(q.u, unit)) return fail(s, 400, 'اختر إدارية صالحة ضمن صلاحياتك');
+  const m = await sb.from('members').insert(f2m({ name: r.name, type: (q.body || {}).type, unit, phone: r.phone, addr: r.addr, job: r.job, edu: r.education, birth: r.birth_date })).select('id').single();
+  if (m.error) return fail(s, 400, 'تعذر إضافة العضو'); ok(await sb.from('member_signups').update({ status: 'مقبول', handled_by: q.u.name }).eq('id', r.id)); s.json({ ok: 1 });
+}));
 
 // ---- إدارة الطلبات (للموظف: صلاحية req ونطاق إدارياته)
 const RQ = auth('req');
