@@ -43,13 +43,12 @@ const fail = (s, c, m) => s.status(c).json({ error: m });
 
 // التحقق من الجلسة وتحميل المستخدم من القاعدة في كل طلب (تعديل الصلاحيات يسري فوراً)
 const auth = perm => async (q, s, n) => {
-  try {
-    const t = jwt.verify((q.headers.authorization || '').slice(7), JWT_SECRET);
-    const { data: u } = await sb.from('app_users').select('*').eq('id', t.id).maybeSingle();
-    if (!u) return fail(s, 401, 'انتهت الجلسة');
-    if (perm && !u.is_admin && !u.perms.includes(perm)) return fail(s, 403, 'لا تملك هذه الصلاحية');
-    q.u = u; n();
-  } catch (e) { fail(s, 401, 'انتهت الجلسة'); }
+  let t; try { t = jwt.verify((q.headers.authorization || '').slice(7), JWT_SECRET); } catch (e) { return fail(s, 401, 'انتهت الجلسة'); }
+  let r; try { r = await sb.from('app_users').select('*').eq('id', t.id).maybeSingle(); } catch (e) { return fail(s, 503, 'تعذر الاتصال بالقاعدة، حاول بعد لحظات'); }
+  if (r.error) return fail(s, 503, 'تعذر الاتصال بالقاعدة، حاول بعد لحظات'); // خلل مؤقت في القاعدة لا يعني انتهاء الجلسة، فلا يُخرج المستخدم
+  const u = r.data; if (!u) return fail(s, 401, 'انتهت الجلسة');
+  if (perm && !u.is_admin && !u.perms.includes(perm)) return fail(s, 403, 'لا تملك هذه الصلاحية');
+  q.u = u; n();
 };
 
 app.post('/api/login', A(async (q, s) => {
@@ -57,7 +56,17 @@ app.post('/api/login', A(async (q, s) => {
   const { data: x } = await sb.from('app_users').select('*').eq('username', String(u || '')).maybeSingle();
   if (!x || !(await bcrypt.compare(String(p || ''), x.pass_hash))) return fail(s, 401, 'اسم المستخدم أو كلمة المرور غير صحيحة');
   audit(x.name, 'تسجيل دخول', (q.body || {}).r ? 'مع التذكر' : '');
-  s.json({ token: jwt.sign({ id: x.id }, JWT_SECRET, { expiresIn: (q.body || {}).r ? '30d' : '12h' }), me: pub(x) });
+  s.json({ token: jwt.sign({ id: x.id }, JWT_SECRET, { expiresIn: '365d' }), me: pub(x) }); // الدخول محفوظ سنة كاملة
+}));
+// عدّاد الطلبات المعلّقة لكل قسم يملك الموظف صلاحيته (تستعلم عنه اللوحة دورياً لتحديث نفسها تلقائياً)
+app.get('/api/pending', auth(), A(async (q, s) => {
+  s.set('Cache-Control', 'no-store');
+  const can = p => q.u.is_admin || (q.u.perms || []).includes(p), al = scope(q.u), inS = rows => rows.filter(x => x.members && (!al || al.includes(x.members.unit))).length, r = {};
+  if (can('add')) r.reg = ok(await sb.from('member_signups').select('id').eq('status', 'جديد')).length;
+  if (can('edit')) r.edt = inS(ok(await sb.from('member_edits').select('id,members(unit)').eq('status', 'جديد')));
+  if (can('req')) r.req = inS(ok(await sb.from('member_requests').select('id,members(unit)').eq('status', 'جديد')));
+  if (can('crs')) { const c = await sb.from('course_regs').select('*', { count: 'exact', head: true }); if (c.error) throw c.error; r.crs = c.count || 0; }
+  s.json(r);
 }));
 
 app.get('/api/me', auth(), (q, s) => s.json({ me: pub(q.u) })); // استعادة الجلسة المحفوظة
