@@ -6,7 +6,7 @@ const { createClient } = require('@supabase/supabase-js'), crypto = require('cry
 const { SUPABASE_URL, SUPABASE_SERVICE_KEY, JWT_SECRET, ADMIN_PASSWORD } = process.env;
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !JWT_SECRET) { console.error('متغيرات البيئة ناقصة'); process.exit(1); }
 const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSession: false } });
-const PERMS = ['add', 'edit', 'del', 'att', 'rep', 'usr', 'crs', 'docs'];
+const PERMS = ['add', 'edit', 'del', 'att', 'rep', 'usr', 'crs', 'docs', 'req'];
 const DOCS = { id_front: 1, id_back: 1, res_front: 1, res_back: 1, passport: 1, photo: 1 }, BUCKET = 'member-docs';
 sb.storage.createBucket(BUCKET, { public: false }).then(() => {}, () => {}); // خاص: الوصول عبر روابط موقّعة مؤقتة فقط
 const LINK_DAYS = 14, MAX_FAILS = 5, MS = JWT_SECRET + ':member'; // رابط العضو: مدته، المحاولات الخاطئة المسموحة، وسر توقيع منفصل عن جلسات الموظفين
@@ -14,9 +14,9 @@ const LINK_DAYS = 14, MAX_FAILS = 5, MS = JWT_SECRET + ':member'; // رابط ا
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
-const j200 = express.json({ limit: '200kb' }), j3m = express.json({ limit: '3mb' });
-app.use((q, s, n) => /^\/api\/(members\/[^/]+|m|portal)\/docs\//.test(q.path) ? n() : j200(q, s, n));
-const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة', 'POST /mlinks': 'إنشاء رابط عضو', 'DELETE /mlinks': 'إلغاء رابط عضو' };
+const j200 = express.json({ limit: '200kb' }), j3m = express.json({ limit: '3mb' }), j8m = express.json({ limit: '8mb' });
+app.use((q, s, n) => /^\/api\/((members\/[^/]+|m|portal)\/docs\/|(m|portal)\/requests)/.test(q.path) ? n() : j200(q, s, n));
+const ACT = { 'POST /members': 'إضافة فرد', 'PUT /members': 'تعديل فرد', 'DELETE /members': 'حذف فرد', 'POST /units': 'إضافة إدارية', 'DELETE /units': 'حذف إدارية', 'POST /activities': 'إضافة نشاط', 'DELETE /activities': 'حذف نشاط', 'POST /evals': 'إضافة تقييم', 'DELETE /evals': 'حذف تقييم', 'POST /users': 'إضافة مستخدم', 'PUT /users': 'تعديل مستخدم', 'DELETE /users': 'حذف مستخدم', 'POST /password': 'تغيير كلمة المرور', 'POST /teachers': 'إضافة معلم', 'DELETE /teachers': 'حذف معلم', 'POST /subjects': 'إضافة مادة', 'DELETE /subjects': 'حذف مادة', 'POST /courses': 'إضافة دورة', 'DELETE /courses': 'حذف دورة', 'POST /cevals': 'حفظ استمارة دورة', 'DELETE /cevals': 'حذف استمارة دورة', 'POST /mlinks': 'إنشاء رابط عضو', 'DELETE /mlinks': 'إلغاء رابط عضو', 'PUT /requests': 'تحديث طلب عضو', 'DELETE /requests': 'حذف طلب عضو' };
 app.use('/api', (q, s, n) => {
   if (q.method !== 'GET') s.on('finish', () => {
     const a = q.path.split('/')[3] === 'docs' ? ({ POST: 'رفع مستمسك', DELETE: 'حذف مستمسك' })[q.method] : ACT[q.method + ' /' + q.path.split('/')[1]];
@@ -26,7 +26,8 @@ app.use('/api', (q, s, n) => {
 });
 app.use('/api/login', rateLimit({ windowMs: 15 * 60e3, max: 20, skipSuccessfulRequests: true, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
 app.use('/api/portal', rateLimit({ windowMs: 15 * 60e3, max: 10, skipSuccessfulRequests: true, message: { error: 'محاولات كثيرة، حاول بعد 15 دقيقة' } })); // الأخطاء فقط تُحتسب لكل جهاز
-app.use('/api/portal', rateLimit({ windowMs: 60 * 60e3, max: 400, keyGenerator: () => 'all', validate: false, skip: q => q.path.startsWith('/docs'), message: { error: 'ضغط كبير على البوابة، حاول لاحقاً' } })); // سقف عام ضد التخمين الموزّع
+app.use('/api/portal', rateLimit({ windowMs: 60 * 60e3, max: 400, keyGenerator: () => 'all', validate: false, skip: q => q.path.startsWith('/docs') || q.path.startsWith('/requests'), message: { error: 'ضغط كبير على البوابة، حاول لاحقاً' } })); // سقف عام ضد التخمين الموزّع
+app.use('/api/portal/requests', rateLimit({ windowMs: 15 * 60e3, max: 30, message: { error: 'طلبات كثيرة، حاول لاحقاً' } }));
 app.use('/api/portal/docs', rateLimit({ windowMs: 15 * 60e3, max: 60, message: { error: 'طلبات كثيرة، حاول لاحقاً' } }));
 app.use('/api/m/verify', rateLimit({ windowMs: 15 * 60e3, max: 20, message: { error: 'محاولات كثيرة، حاول لاحقاً' } }));
 app.use('/api/m', rateLimit({ windowMs: 15 * 60e3, max: 300, message: { error: 'طلبات كثيرة، حاول لاحقاً' } }), (q, s, n) => { s.set('Cache-Control', 'no-store'); n(); });
@@ -259,7 +260,7 @@ app.post('/api/portal', A(async (q, s) => {
   const cs = ok(await sb.from('courses').select('id,name,date').order('date', { ascending: false })), mine = new Set(ok(await sb.from('course_regs').select('course_id').eq('member_id', m.id)).map(r => r.course_id));
   audit(m.name + ' (عضو)', 'دخول بوابة الأعضاء', full ? '' : 'بالاسم فقط');
   const don = full && await portalDocsOn(), docs = don ? { status: await docStatus(m.id), token: jwt.sign({ m: m.id }, PS, { expiresIn: '30m' }) } : null;
-  s.json({ limited: !full, name: m.name, phone: full ? (m.phone || '') : (digits(m.phone).length >= 4 ? '••••••' + digits(m.phone).slice(-3) : ''), addr: full ? (m.addr || '') : '', job: m.job || '', edu: m.education || '', unit: m.unit, docs, evals, courses: cs.map(x => ({ name: x.name, date: x.date || '', open: openC(x), applied: mine.has(x.id) })) });
+  s.json({ rt: full ? jwt.sign({ m: m.id }, PS + ':req', { expiresIn: '30m' }) : null, limited: !full, name: m.name, phone: full ? (m.phone || '') : (digits(m.phone).length >= 4 ? '••••••' + digits(m.phone).slice(-3) : ''), addr: full ? (m.addr || '') : '', job: m.job || '', edu: m.education || '', unit: m.unit, docs, evals, courses: cs.map(x => ({ name: x.name, date: x.date || '', open: openC(x), applied: mine.has(x.id) })) });
 }));
 // مستمسكات البوابة: تعمل فقط حين يفعّلها المدير من الإعدادات، وتُفحص في كل طلب فتسري الإيقافات فوراً. رفع واستبدال فقط، ولا تُعرض الصور للعضو.
 const pauth = async (q, s, n) => {
@@ -276,6 +277,70 @@ app.post('/api/portal/docs/:kind', pauth, j3m, A(async (q, s) => {
   if (!Object.hasOwn(DOCS, q.params.kind)) return fail(s, 400, 'نوع غير صالح');
   const e = await docSave(q.pm.id, q.params.kind, (q.body || {}).img); if (e) return fail(s, 400, e);
   audit(q.pm.name + ' (عضو)', 'رفع مستمسك عبر البوابة', q.params.kind); s.json({ ok: 1, status: await docStatus(q.pm.id) });
+}));
+
+// ---- طلبات الأعضاء إلى الجهات والوزارات (نص توضيحي + حتى 3 صور). تقديمها من البوابة (بالاسم + الهاتف) أو من رابط العضو الخاص فقط
+const TARGETS = ['وزارة الداخلية', 'وزارة الدفاع', 'وزارة الصحة', 'وزارة التربية', 'وزارة التعليم العالي والبحث العلمي', 'وزارة العمل والشؤون الاجتماعية', 'وزارة الإعمار والإسكان والبلديات والأشغال العامة', 'وزارة المالية', 'وزارة النفط', 'وزارة الكهرباء', 'وزارة النقل', 'وزارة الاتصالات', 'وزارة الزراعة', 'وزارة الموارد المائية', 'وزارة العدل', 'وزارة الخارجية', 'وزارة التجارة', 'وزارة الصناعة والمعادن', 'وزارة الثقافة والسياحة والآثار', 'وزارة الشباب والرياضة', 'وزارة التخطيط', 'مجلس الوزراء', 'هيئة الحشد الشعبي', 'أمانة بغداد', 'مجلس القضاء الأعلى', 'جهة أخرى'];
+const RSTAT = ['جديد', 'قيد المعالجة', 'منجز', 'مرفوض'];
+async function reqCreate(id, who, b) { // يعيد رسالة الخطأ أو null عند النجاح
+  b = b || {};
+  const target = String(b.target || '').trim(), other = String(b.other || '').trim().slice(0, 120), text = String(b.text || '').trim().slice(0, 2000);
+  if (!TARGETS.includes(target)) return 'اختر الجهة أو الوزارة';
+  const tg = target === 'جهة أخرى' ? (other ? 'جهة أخرى: ' + other : '') : target; if (!tg) return 'اكتب اسم الجهة';
+  if (text.length < 5) return 'اكتب نصاً توضيحياً للطلب';
+  const imgs = (Array.isArray(b.imgs) ? b.imgs : []).slice(0, 3), bufs = [];
+  for (const img of imgs) {
+    const x = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(img || '')); if (!x) return 'صورة غير صالحة';
+    const buf = Buffer.from(x[1], 'base64'); if (buf.length > 2.5e6) return 'الصورة كبيرة جداً';
+    if (buf[0] !== 0xFF || buf[1] !== 0xD8) return 'صورة غير صالحة'; bufs.push(buf);
+  }
+  const { count } = await sb.from('member_requests').select('id', { count: 'exact', head: true }).eq('member_id', id).gte('created_at', new Date(Date.now() - 864e5).toISOString());
+  if (count >= 5) return 'بلغت الحد الأقصى للطلبات اليوم (5). حاول غداً';
+  const r = await sb.from('member_requests').insert({ member_id: id, target: tg, body: text, imgs: bufs.length }).select('id').single();
+  if (r.error) return 'تعذر الحفظ';
+  for (let i = 0; i < bufs.length; i++) {
+    const u = await sb.storage.from(BUCKET).upload('requests/' + r.data.id + '/' + (i + 1) + '.jpg', bufs[i], { contentType: 'image/jpeg', upsert: true });
+    if (u.error) { await sb.from('member_requests').delete().eq('id', r.data.id); return 'تعذر رفع الصور'; }
+  }
+  audit(who, 'تقديم طلب', tg); return null;
+}
+const reqMine = async id => ({ targets: TARGETS, items: ok(await sb.from('member_requests').select('id,target,body,imgs,status,note,created_at').eq('member_id', id).order('created_at', { ascending: false }).limit(50)).map(r => ({ id: r.id, target: r.target, text: r.body, imgs: r.imgs, status: r.status, note: r.note || '', at: r.created_at })) });
+app.get('/api/m/requests', mauth, A(async (q, s) => s.json(await reqMine(q.l.member_id))));
+app.post('/api/m/requests', mauth, j8m, A(async (q, s) => { const e = await reqCreate(q.l.member_id, q.mn, q.body); if (e) return fail(s, 400, e); s.json({ ok: 1 }); }));
+const rqauth = async (q, s, n) => {
+  try {
+    const t = jwt.verify((q.headers.authorization || '').slice(7), PS + ':req');
+    const { data: m } = await sb.from('members').select('id,name').eq('id', t.m).maybeSingle();
+    if (!m) return fail(s, 401, 'انتهت الجلسة، أعد الدخول');
+    q.pm = m; n();
+  } catch (e) { fail(s, 401, 'انتهت الجلسة، أعد الدخول'); }
+};
+app.get('/api/portal/requests', rqauth, A(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await reqMine(q.pm.id)); }));
+app.post('/api/portal/requests', rqauth, j8m, A(async (q, s) => { s.set('Cache-Control', 'no-store'); const e = await reqCreate(q.pm.id, q.pm.name + ' (عضو)', q.body); if (e) return fail(s, 400, e); s.json({ ok: 1 }); }));
+
+// ---- إدارة الطلبات (للموظف: صلاحية req ونطاق إدارياته)
+const RQ = auth('req');
+const reqRow = async (q, s) => { const { data: r } = await sb.from('member_requests').select('*, members(name,unit)').eq('id', q.params.id).maybeSingle(); if (!r || !r.members || !inScope(q.u, r.members.unit)) { fail(s, 403, 'غير مسموح'); return null; } q.ln = r.members.name; return r; };
+app.get('/api/requests', RQ, A(async (q, s) => {
+  const al = scope(q.u);
+  const rows = ok(await sb.from('member_requests').select('*, members(name,unit,phone)').order('created_at', { ascending: false }).limit(300)).filter(r => r.members && (!al || al.includes(r.members.unit)));
+  s.json(rows.map(r => ({ id: r.id, mid: r.member_id, name: r.members.name, unit: r.members.unit, phone: r.members.phone || '', target: r.target, text: r.body, imgs: r.imgs, status: r.status, note: r.note || '', by: r.handled_by || '', at: r.created_at })));
+}));
+app.get('/api/requests/:id/imgs', RQ, A(async (q, s) => {
+  const r = await reqRow(q, s); if (!r) return;
+  const paths = Array.from({ length: r.imgs }, (_, i) => 'requests/' + r.id + '/' + (i + 1) + '.jpg');
+  const { data } = paths.length ? await sb.storage.from(BUCKET).createSignedUrls(paths, 600) : { data: [] };
+  audit(q.u.name, 'عرض صور طلب', q.ln); s.json((data || []).map(x => x.signedUrl).filter(Boolean));
+}));
+app.put('/api/requests/:id', RQ, A(async (q, s) => {
+  const r = await reqRow(q, s); if (!r) return;
+  const st = RSTAT.includes((q.body || {}).status) ? q.body.status : r.status;
+  ok(await sb.from('member_requests').update({ status: st, note: String((q.body || {}).note || '').slice(0, 500), handled_by: q.u.name, updated_at: new Date().toISOString() }).eq('id', r.id)); s.json({ ok: 1 });
+}));
+app.delete('/api/requests/:id', RQ, A(async (q, s) => {
+  const r = await reqRow(q, s); if (!r) return;
+  if (r.imgs) await sb.storage.from(BUCKET).remove(Array.from({ length: r.imgs }, (_, i) => 'requests/' + r.id + '/' + (i + 1) + '.jpg'));
+  ok(await sb.from('member_requests').delete().eq('id', r.id)); s.json({ ok: 1 });
 }));
 
 // ---- الإداريات (للمدير فقط)
