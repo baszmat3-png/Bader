@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{--g:#0e5b33;--g2:#08331d;--g3:#e3f1e8;--gold:#c19a3b;--gold2:#f3ead0;--bg:#f3f2ec;--card:#fff;--ink:#16241b;--mut:#6a7a6f;--line:#e4e2d6;--red:#b3392f;--red2:#f7dedb;--sh:0 1px 2px #0a2a1a14,0 6px 18px #0a2a1a0d}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1410;--card:#13201a;--ink:#e9f0ea;--mut:#8fa396;--line:#22332a;--g3:#173325;--gold2:#2e2917;--red2:#3a1b18;--g:#2f9a5c}}
@@ -285,36 +287,57 @@ function cadd(){const n=$('#c_n').value.trim();if(!n)return toast('أدخل اس
 function cdel(id){if(confirm('حذف الدورة مع استماراتها؟'))run(()=>api('DELETE','/courses/'+id),crs)}
 // --- التصدير: نسخة لكل مجاهد × كل معلم × كل مادة
 function cEx(){const opt=(a,f)=>a.map(f).join('');
- $('#cb').innerHTML=`<div class="card"><h3>إعداد النسخ</h3><p style="color:var(--mut);margin-bottom:12px">تُنشأ نسخة من الاستمارة لكل مجاهد ولكل معلم ولكل مادة مضافة لذلك المعلم، ويُملأ اسم المجاهد والأستاذ والمادة واسم الدورة تلقائياً.</p>
+ $('#cb').innerHTML=`<div class="card"><h3>إعداد النسخ</h3><p style="color:var(--mut);margin-bottom:12px">تُنشأ نسخة من الاستمارة (3 صفحات بتصميم النموذج) لكل مجاهد ولكل معلم ولكل مادة مضافة لذلك المعلم، ويُملأ اسم المجاهد والأستاذ والمادة واسم الدورة تلقائياً، ويُصدَّر كل ذلك في ملف PDF واحد.</p>
  <div class="g2"><div><label>الدورة</label><select id="x_c" onchange="xcnt()"><option value="">— بدون (يترك فارغاً) —</option>${opt(db.courses,c=>`<option value="${c.id}">${esc(c.name)}</option>`)}</select></div>
  <div><label>المعلم</label><select id="x_t" onchange="xsub()"><option value="">كل المعلمين</option>${opt(db.teachers,t=>`<option value="${t.id}">${esc(t.name)}</option>`)}</select></div>
  <div><label>المادة</label><select id="x_s" onchange="xcnt()"><option value="">كل المواد</option></select></div>
  <div><label>الإدارية</label><select id="x_u" onchange="xcnt()"><option value="">كل الإداريات</option>${opt(myUnits(),u=>`<option>${esc(u)}</option>`)}</select></div>
  <div><label>الأفراد</label><select id="x_k" onchange="xcnt()"><option value="مجاهد">المجاهدون فقط</option><option value="">المجاهدون وأبناؤهم</option></select></div></div>
  <div id="x_n" class="tag" style="margin:14px 0;display:inline-block"></div>
- <div class="tools"><button class="btn" onclick="xprint()">طباعة / PDF</button><button class="btn gold" onclick="xword()">تصدير Word</button><button class="btn ghost" onclick="xxl()">تصدير Excel (المتابعة والنتائج)</button></div></div>`;xsub()}
+ <div class="tools"><button class="btn" onclick="xpdf()">تصدير PDF</button><button class="btn ghost" onclick="xprint()">طباعة</button><button class="btn ghost" onclick="xxl()">متابعة النتائج (Excel)</button></div></div>`;xsub()}
 function xsub(){const t=$('#x_t').value;$('#x_s').innerHTML='<option value="">كل المواد</option>'+db.subjects.filter(s=>!t||s.teacher_id===t).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');xcnt()}
 function xsel(){const u=$('#x_u').value,k=$('#x_k').value,tid=$('#x_t').value,sid=$('#x_s').value;
  const ms=myMembers().filter(m=>(!u||m.unit===u)&&(!k||m.type===k)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
  const ss=db.subjects.filter(s=>(!tid||s.teacher_id===tid)&&(!sid||s.id===sid)).sort((a,b)=>(TE(a.teacher_id).name+a.name).localeCompare(TE(b.teacher_id).name+b.name,'ar'));return{ms,ss}}
 function xlist(){const{ms,ss}=xsel(),o=[];ms.forEach(m=>ss.forEach(s=>o.push({m,s,t:TE(s.teacher_id)})));return o}
 function xcnt(){const{ms,ss}=xsel();$('#x_n').textContent=`${ms.length} فرد × ${ss.length} مادة = ${ms.length*ss.length} نسخة`}
-const FCSS='@page{size:A4;margin:10mm}body{font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#16241b;margin:0}.pg{page-break-after:always;border:3px solid #0e5b33;padding:14mm 12mm;min-height:262mm;box-sizing:border-box}.pg:last-child{page-break-after:auto}h1{text-align:center;color:#2b5aa6;font-size:18pt;margin:0 0 10px}h2{text-align:center;color:#b3392f;font-size:13pt;margin:8px 0 14px}h3{font-size:12pt;margin:14px 0 4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:6px 8px;text-align:right;font-size:11pt}th{background:#e3f1e8}.g td{height:26px}.c{text-align:center}.l{height:30px;border-bottom:1px dotted #444;margin:8px 0}p{font-size:11.5pt;line-height:1.8;margin:4px 0}';
-function formHtml(c,cn){const h=`<h1>${ORG}</h1>`;
- return `<div class="pg">${h}<h2>استمارة تقييم المقررات الدراسية (من قبل المشارك)</h2>
- <table><tr><th colspan="2">المعلومات العامة</th></tr><tr><th style="width:25%">الأستاذ</th><td>${esc(c.t.name)}</td></tr><tr><th>اسم الطالب</th><td>${esc(c.m.name)}</td></tr><tr><th>عنوان المحاضرة</th><td>${esc(c.s.name)}</td></tr><tr><th>اسم الدورة</th><td>${esc(cn)}</td></tr></table>
- <h3 style="text-align:center;margin-top:22px">تعليمات تعبئة الاستبانة</h3><p><b>عزيزي المشارك...</b></p><p>نشكر لك تخصيص وقتك لتعبئة هذه الاستبانة. نهدف من خلال إجاباتك إلى تطوير وتحسين جودة المحاضرات المستقبلية. لذا نرجو منك مراعاة النقاط التالية أثناء تعبئة الاستبانة:</p>
- <p>١. اقرأ كل سؤال <b>بعناية</b> قبل اختيار الإجابة أو كتابة الملاحظات.</p><p>٢. جميع إجاباتك ستظل <b>سرية</b> وستُستخدم لأغراض تحسين الجودة فقط.</p><p>٣. لا تتردد في ترك أي سؤال <b>فارغ</b> إذا كنت ترى أنه لا ينطبق عليك أو ليس لديك إجابة.</p><p>٤. إذا كانت لديك أي <b>استفسارات</b> حول أحد الأسئلة، يمكنك طلب المساعدة من الفريق المنظم.</p>
- <p style="margin-top:18px"><u>الوقت المتوقع لتعبئة هذه الاستبانة هو [٥ - ٧ دقائق].</u></p></div>
- <div class="pg">${h}<h2>الإجابة بوضع إشارة √ على المربع الذي تختاره</h2><table class="g"><tr><th>العبارة</th>${CB.map(b=>`<th class="c" style="width:13%">${b}</th>`).join('')}</tr>${CQ.map((q,i)=>`<tr><td>${AR(i+1)}- ${q} بنسبة</td><td></td><td></td><td></td><td></td></tr>`).join('')}</table></div>
- <div class="pg">${h}<p><b>اكتب أهم ٣ أشياء تعلمتها اليوم</b></p><div class="l">-١</div><div class="l">-٢</div><div class="l">-٣</div>
- <p style="margin-top:20px"><b>ما أهم ٣ مقترحات لديك لتحسين المحاضرة والتنظيم لها</b></p><div class="l">-١</div><div class="l">-٢</div><div class="l">-٣</div>
- <p style="margin-top:20px"><b>هل تنصح بهذه المحاضرة لزملائك؟ (نعم / لا)؟ ولماذا؟</b></p><div class="l"></div><div class="l"></div>
- <p style="margin-top:30px;text-align:center;color:#555">شكراً لوقتك وملاحظاتك القيمة، ستساعدنا على التحسين والتطوير المستمر.</p></div>`}
-function xdoc(){const l=xlist();if(!l.length){toast('لا توجد نسخ — أضف معلماً ومادة له، وتأكد من وجود أفراد');return null}
- const cn=(CO($('#x_c').value)||{}).name||'';return `<html dir="rtl"><head><meta charset="utf-8"><style>${FCSS}</style></head><body>${l.map(c=>formHtml(c,cn)).join('')}</body></html>`}
-function xprint(){const h=xdoc();if(!h)return;let f=$('#pf');if(f)f.remove();f=document.createElement('iframe');f.id='pf';f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);f.onload=()=>{f.contentWindow.focus();f.contentWindow.print()};f.srcdoc=h}
-function xword(){const h=xdoc();if(h)dl(new Blob(['﻿'+h],{type:'application/msword'}),'course-forms.doc')}
+// تصميم استمارة تقييم المقررات (A4 = 794×1123 بكسل) مطابق لنموذج الصور: إطار أخضر وخلفية كريمية وزوايا زخرفية
+const FQ=['أرى ان معلومات المحاضرة صحيحة','المعلومات جديدة علي','المعلومات قابلة للتطبيق في حياتي','المحاضرة مترابطة ومتسلسلة','شجعني الأستاذ على الأسئلة والسماح لي بالمشاركة','الأستاذ كان محترما ولطيفا في التعامل معي','شجعني الأستاذ على التفاعل والتحفيز','قدرة الاستاذ على إدارة المداخلات والمشاركات','المحاضرة مرتبطة بحاجاتي وحل مشكلاتي','فهمت شرح الاستاذ','كان تعامل المنظمين مناسب','التزام الأستاذ بوقت المحاضرة','وقت الاستراحة كافي ومناسب','توقيت المحاضرة كان مناسب','مدة المحاضرة ساعة ونصف مناسب','مكان المحاضرة مناسب','الراحة في الجلوس'];
+const FBG=(()=>{const c='#f3efd6',g1='#62bd57',g2='#3d9c4b',g3='#d6e3b0',corner=(t)=>`<g transform="${t}"><path d="M540 0H794V250C720 238 590 160 540 0Z" fill="${g1}"/><path d="M585 0H794V200C725 190 625 120 585 0Z" fill="${g3}"/><path d="M625 0H794V150C735 142 655 85 625 0Z" fill="${g2}"/></g>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123" viewBox="0 0 794 1123" style="position:absolute;left:0;top:0"><rect width="794" height="1123" fill="${c}"/><rect x="9" y="9" width="776" height="1105" fill="none" stroke="${g1}" stroke-width="18"/><rect x="26" y="26" width="742" height="1071" fill="none" stroke="${g2}" stroke-width="2.5"/><rect x="33" y="33" width="728" height="1057" fill="none" stroke="${g3}" stroke-width="2"/>${corner('translate(794 0) scale(.78) translate(-794 0)')}${corner('rotate(180 397 561.5) translate(794 0) scale(.78) translate(-794 0)')}</svg>`})();
+const fhead=(logo,t)=>`<div style="text-align:center;padding-top:56px;height:${t||200}px"><div style="height:92px">${logo?`<img src="${logo}" style="height:92px">`:''}</div><div style="color:#2d5fa8;font-weight:800;font-size:27px;margin-top:10px;line-height:1.3">مؤسسة ممهدون الثقافية الانسانية</div></div>`;
+const fpage=in_=>`<div class="fp" style="position:relative;width:794px;height:1123px;overflow:hidden;direction:rtl;font-family:Tajawal,Tahoma,Arial,sans-serif;color:#1a1a1a;background:#f3efd6">${FBG}<div style="position:absolute;left:0;top:0;width:794px;height:1123px">${in_}</div></div>`;
+const R=t=>`<span style="color:#c0392b;font-weight:700;text-decoration:underline">${t}</span>`;
+function formPages(c,cn,logo){
+ const td='border:1.6px solid #222;padding:0 12px;height:44px;font-size:19px;';
+ const p1=`${fhead(logo,196)}<div style="padding:0 74px"><div style="text-align:center;color:#c0392b;font-weight:700;font-size:20px;margin-bottom:20px">استمارة تقييم المقررات الدراسية (من قبل المشارك)</div>
+ <table style="border-collapse:collapse;width:34%;margin-bottom:-1.6px"><tr><td style="${td}background:#d9ecd1;text-align:center;font-weight:700">المعلومات العامة</td></tr></table>
+ <table style="border-collapse:collapse;width:100%"><tr><td colspan="2" style="${td}"><b>الأستاذ:</b> <span style="color:#1f3b8a">${esc(c.t.name)}</span></td></tr><tr><td colspan="2" style="${td}"><b>اسم الطالب:</b> <span style="color:#1f3b8a">${esc(c.m.name)}</span></td></tr><tr><td style="${td}width:56%"><b>عنوان المحاضرة:</b> <span style="color:#1f3b8a">${esc(c.s.name)}</span></td><td style="${td}"><b>اسم الدورة:</b> <span style="color:#1f3b8a">${esc(cn)}</span></td></tr></table>
+ <div style="text-align:center;font-weight:800;font-size:21px;margin:44px 0 24px">تعليمات تعبئة الاستبانة</div>
+ <div style="font-size:19px;line-height:2.1"><div>عزيزي المشارك...</div><div>نشكر لك تخصيص وقتك لتعبئة هذه الاستبانة. نهدف من خلال إجاباتك إلى تطوير وتحسين جودة المحاضرات المستقبلية. لذا نرجو منك <b style="text-decoration:underline">مراعاة</b> النقاط التالية أثناء تعبئة الاستبانة:</div>
+ <div style="margin-top:22px">١. اقرأ كل سؤال ${R('بعناية')} قبل اختيار الإجابة أو كتابة الملاحظات.</div><div>٢. جميع إجاباتك ستظل ${R('سرية')} وستُستخدم لأغراض تحسين الجودة فقط.</div><div>٣. لا تتردد في ترك أي سؤال ${R('فارغ')} إذا كنت ترى أنه لا ينطبق عليك أو ليس لديك إجابة.</div><div>٤. إذا كانت لديك أي ${R('استفسارات')} حول أحد الأسئلة، يمكنك طلب المساعدة من الفريق المنظم.</div></div>
+ <div style="margin-top:62px;color:#2d5fa8;font-weight:800;font-size:19px;text-decoration:underline">الوقت المتوقع لتعبئة هذه الاستبانة هو [٥ - ٧ دقائق].</div></div>`;
+ const th='border:1.6px solid #222;text-align:center;font-weight:700;font-size:16px;height:44px;';
+ const p2=`${fhead(logo,206)}<div style="padding:0 62px"><div style="text-align:center;color:#c0392b;font-weight:700;font-size:20px;margin-bottom:22px">الإجابة بوضع إشارة √ على المربع الذي تختاره</div>
+ <table style="border-collapse:collapse;width:100%;table-layout:fixed"><colgroup><col><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"></colgroup><tr><td style="${th}">العبارة</td>${CB.map(b=>`<td style="${th}font-size:14px">${b}</td>`).join('')}</tr>${FQ.map((q,i)=>`<tr><td style="border:1.6px solid #222;padding:0 9px;height:40px;font-size:15px;line-height:1.3">${AR(i+1)}- ${q} بنسبة</td><td style="border:1.6px solid #222"></td><td style="border:1.6px solid #222"></td><td style="border:1.6px solid #222"></td><td style="border:1.6px solid #222"></td></tr>`).join('')}</table></div>`;
+ const num=n=>`<div style="height:62px;font-size:19px;font-weight:700;padding-right:6px">${AR(n)}-</div>`;
+ const p3=`${fhead(logo,196)}<div style="padding:0 74px"><div style="font-weight:700;font-size:19px;margin-top:22px">اكتب اهم ٣ أشياء تعلمتها اليوم</div><div style="margin-top:16px">${num(1)}${num(2)}${num(3)}</div>
+ <div style="font-weight:700;font-size:19px;margin-top:46px">ما أهم ٣ مقترحات لديك لتحسين المحاضرة والتنظيم لها</div><div style="margin-top:16px">${num(1)}${num(2)}${num(3)}</div>
+ <div style="font-weight:700;font-size:19px;margin-top:50px">"هل تنصح بهذه المحاضرة لزملائك؟ (نعم / لا)؟ ولماذا؟"</div></div>
+ <div style="position:absolute;left:0;right:0;top:1000px;text-align:center;font-size:15px;font-weight:600">"شكراً لوقتك وملاحظاتك القيمة، ستساعدنا على التحسين والتطوير المستمر."</div>`;
+ return[p1,p2,p3].map(fpage)}
+let FLOGO;async function floadLogo(){if(FLOGO!==undefined)return FLOGO;try{const r=await fetch('form-logo.png');if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type))throw 0;FLOGO=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)})}catch(e){FLOGO=''}return FLOGO}
+const fsets=async()=>{const l=xlist();if(!l.length){toast('لا توجد نسخ — أضف معلماً ومادة له، وتأكد من وجود أفراد');return null}const cn=(CO($('#x_c').value)||{}).name||'',logo=await floadLogo();return l.map(c=>formPages(c,cn,logo))};
+async function xprint(){const sets=await fsets();if(!sets)return;const h=`<html dir="rtl"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><style>@page{size:A4;margin:0}body{margin:0}.fp{page-break-after:always;break-after:page}.fp:last-child{page-break-after:auto}</style></head><body>${sets.flat().join('')}</body></html>`;
+ let f=$('#pf');if(f)f.remove();f=document.createElement('iframe');f.id='pf';f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);f.onload=()=>setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print()},700);f.srcdoc=h}
+async function xpdf(){const sets=await fsets();if(!sets)return;const pages=sets.flat();
+ if(!window.html2canvas||!(window.jspdf&&window.jspdf.jsPDF)){toast('مكتبة PDF لم تُحمَّل. اختر «حفظ كـ PDF» من نافذة الطباعة');return xprint()}
+ if(pages.length>150&&!confirm(`سيُنشأ ملف من ${pages.length} صفحة وقد يستغرق وقتاً طويلاً. الأفضل تصدير معلم واحد أو إدارية واحدة في كل مرة. متابعة؟`))return;
+ try{await document.fonts.ready}catch(e){}
+ const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(host);
+ const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
+ try{for(let i=0;i<pages.length;i++){host.innerHTML=pages[i];const cv=await html2canvas(host.firstChild,{scale:1.6,backgroundColor:'#f3efd6',useCORS:true,logging:false});if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',.86),'JPEG',0,0,595.28,841.89);toast(`جارٍ إنشاء PDF… ${i+1}/${pages.length}`);await new Promise(r=>setTimeout(r))}
+  pdf.save('course-forms.pdf');toast('تم إنشاء ملف PDF')}catch(e){toast('تعذر إنشاء PDF: '+(e.message||e))}finally{host.remove()}}
 function xxl(){if(!window.XLSX)return toast('مكتبة Excel تحتاج اتصالاً بالإنترنت');const l=xlist(),cid=$('#x_c').value,cn=(CO(cid)||{}).name||'',wb=XLSX.utils.book_new();
  const found=(c)=>db.cevals.find(e=>e.mid===c.m.id&&e.sid===c.s.id&&(!cid||e.cid===cid));
  const S=(d,n)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.length?d:[{}]),n);
