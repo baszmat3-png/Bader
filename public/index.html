@@ -75,6 +75,19 @@ dialog.drw{margin:0;inset:0 auto 0 0;height:100vh;max-height:100vh;width:min(500
 .mb{display:none}
 @media(max-width:900px){#login{grid-template-columns:1fr}.lhero{display:none}aside{transform:translateX(100%);visibility:hidden;transition:transform .2s,visibility .2s}aside.open{transform:none;visibility:visible}main{margin-right:0}.mb{display:inline-flex}.tb,#v{padding-inline:14px}.c2{grid-template-columns:1fr}.g2,.kv{grid-template-columns:1fr}}
 @media print{aside,.tb,.acts,.tools,dialog .btn{display:none}main{margin:0}.card,.kpi{box-shadow:none;border:1px solid #ccc}}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;margin:0;border:1px solid var(--line);border-radius:16px;cursor:pointer;background:var(--bg);transition:border-color .2s,background .2s}
+.sw.on{border-color:var(--g);background:var(--g3)}
+.sw .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sw .tx b{font-size:16px}.sw .tx small{color:var(--mut);font-size:13.5px;line-height:1.5}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .trk{position:relative;flex:none;width:58px;height:32px;border-radius:99px;background:#9aa79f;transition:background .22s}
+.sw .trk::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004;transition:inset-inline-start .22s}
+.sw input:checked+.trk{background:var(--g)}
+.sw input:checked+.trk::after{inset-inline-start:29px}
+.sw input:focus-visible+.trk{outline:3px solid var(--gold);outline-offset:2px}
+.sw input:disabled+.trk{opacity:.5}
+.pill{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:99px;font-size:13.5px;font-weight:600;background:var(--red2);color:var(--red)}
+.pill.on{background:var(--g3);color:var(--g)}
 </style>
 </head>
 <body>
@@ -404,10 +417,11 @@ function uddel(id){if(confirm('حذف المستخدم؟'))run(()=>api('DELETE',
 // ================= سجل العمليات والإعدادات
 function log(){$('#v').innerHTML=hd('سجل العمليات','آخر 150 عملية على النظام')+`<div class="card tw"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody>${db.logs.map(l=>`<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString('ar-IQ')}</td><td>${esc(l.u)}</td><td><span class="tag">${esc(l.act)}</span></td><td>${esc(l.d)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">لا توجد عمليات</td></tr>'}</tbody></table></div>`}
 function set(){$('#v').innerHTML=hd('الإعدادات','حسابك والنسخ الاحتياطي')+`<div class="grid c2"><div class="card"><h3>تغيير كلمة المرور</h3><label>الحالية</label><input id="p0" type="password"><label>الجديدة (6 أحرف فأكثر)</label><input id="p1" type="password"><br><br><button class="btn" onclick="chpw()">تحديث</button></div>
- ${me.admin?`<div class="card"><h3>نسخة احتياطية</h3><p style="color:var(--mut);margin-bottom:12px">تنزيل كل البيانات بصيغة JSON للاحتفاظ بها في مكان آمن.</p><button class="btn gold" onclick="dl(new Blob([JSON.stringify({...db,users:undefined,logs:undefined})],{type:'application/json'}),'backup-'+new Date().toISOString().slice(0,10)+'.json')">تنزيل النسخة</button></div>`:''}${me.admin?`<div class="card"><h3>بوابة الأعضاء (رابط موحّد)</h3><p style="color:var(--mut);margin-bottom:10px">يدخل العضو بالاسم الكامل ورقم الهاتف ويرى بياناته وتقييماته والدورات.</p><p style="margin-bottom:12px;direction:ltr;text-align:right;overflow-wrap:anywhere"><b>${esc(location.origin)}/portal.html</b></p><label style="display:flex;gap:10px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" id="pdocs" disabled onchange="setPd(this)" style="width:22px;height:22px"><span>إظهار قسم «المستمسكات» في البوابة (رفع الصور فقط)</span></label><p id="pdmsg" style="color:var(--mut);font-size:14px;margin-top:8px"></p></div>`:''}</div>`;if(me.admin)loadPd()}
+ ${me.admin?`<div class="card"><h3>نسخة احتياطية</h3><p style="color:var(--mut);margin-bottom:12px">تنزيل كل البيانات بصيغة JSON للاحتفاظ بها في مكان آمن.</p><button class="btn gold" onclick="dl(new Blob([JSON.stringify({...db,users:undefined,logs:undefined})],{type:'application/json'}),'backup-'+new Date().toISOString().slice(0,10)+'.json')">تنزيل النسخة</button></div>`:''}${me.admin?`<div class="card"><h3>رابط الأعضاء (رابط موحّد)</h3><p style="color:var(--mut);margin-bottom:10px">يبحث العضو عن نفسه أو يضيف نفسه، ويرى بياناته وتقييماته والدورات.</p><p style="margin-bottom:14px;direction:ltr;text-align:right;overflow-wrap:anywhere"><b>${esc(location.origin)}/member.html</b></p><label class="sw" id="pdsw"><span class="tx"><b>قسم «المستمسكات»</b><small>رفع صور الهوية وبطاقة السكن. عند الإطفاء يختفي القسم مع «اكتمال ملفك» وتنبيه «ارفع…».</small></span><input type="checkbox" id="pdocs" role="switch" disabled onchange="setPd(this)"><span class="trk" aria-hidden="true"></span></label><span class="pill" id="pdmsg"></span></div>`:''}</div>`;if(me.admin)loadPd()}
 
-async function loadPd(){try{const r=await api('GET','/settings/portal'),c=$('#pdocs');if(!c)return;c.checked=!!r.docs;c.disabled=false;$('#pdmsg').textContent=r.docs?'مفعّل: يظهر القسم للأعضاء في البوابة.':'متوقف: القسم مخفي عن الأعضاء.'}catch(e){}}
-async function setPd(c){c.disabled=true;try{const r=await api('PUT','/settings/portal',{docs:c.checked});c.checked=!!r.docs;$('#pdmsg').textContent=r.docs?'مفعّل: يظهر القسم للأعضاء في البوابة.':'متوقف: القسم مخفي عن الأعضاء.';toast(r.docs?'تم تفعيل المستمسكات في البوابة':'تم إيقاف المستمسكات في البوابة')}catch(e){c.checked=!c.checked;toast(e.message)}c.disabled=false}
+function pdShow(on){const m=$('#pdmsg'),w=$('#pdsw');m.textContent=on?'مفعّل: القسم ظاهر للأعضاء':'متوقف: القسم مخفي عن الأعضاء';m.classList.toggle('on',!!on);w.classList.toggle('on',!!on)}
+async function loadPd(){try{const r=await api('GET','/settings/portal'),c=$('#pdocs');if(!c)return;c.checked=!!r.docs;c.disabled=false;pdShow(r.docs)}catch(e){}}
+async function setPd(c){c.disabled=true;try{const r=await api('PUT','/settings/portal',{docs:c.checked});c.checked=!!r.docs;pdShow(r.docs);toast(r.docs?'تم تفعيل المستمسكات':'تم إيقاف المستمسكات')}catch(e){c.checked=!c.checked;toast(e.message)}c.disabled=false}
 async function chpw(){try{await api('POST','/password',{old:$('#p0').value,new:$('#p1').value});toast('تم تغيير كلمة المرور');$('#p0').value=$('#p1').value=''}catch(e){toast(e.message)}}
 </script>
 </body>

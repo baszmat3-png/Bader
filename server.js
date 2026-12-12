@@ -206,7 +206,7 @@ app.post('/api/m/verify', A(async (q, s) => {
 app.get('/api/m/me', mauth, A(async (q, s) => {
   const { data: m } = await sb.from('members').select('name,phone,addr,job,education,unit,status').eq('id', q.l.member_id).maybeSingle();
   const evals = ok(await sb.from('evaluations').select('date,score,note').eq('member_id', q.l.member_id).order('date', { ascending: false }).limit(100));
-  s.json({ name: m.name, phone: m.phone || '', addr: m.addr || '', job: m.job || '', edu: m.education || '', unit: m.unit, exp: q.l.expires_at, evals });
+  s.json({ name: m.name, phone: m.phone || '', addr: m.addr || '', job: m.job || '', edu: m.education || '', unit: m.unit, exp: q.l.expires_at, evals, docsOn: await portalDocsOn() });
 }));
 app.put('/api/m/me', mauth, A(async (q, s) => { // يعدّل بياناته فقط
   const b = q.body || {}, o = { name: String(b.name || '').trim().slice(0, 120), phone: String(b.phone || '').trim().slice(0, 30), addr: String(b.addr || '').trim().slice(0, 300), job: String(b.job || '').trim().slice(0, 80), education: String(b.edu || '').trim().slice(0, 120) };
@@ -215,8 +215,9 @@ app.put('/api/m/me', mauth, A(async (q, s) => { // يعدّل بياناته ف�
   ok(await sb.from('members').update(o).eq('id', q.l.member_id));
   audit(q.mn, 'تحديث بيانات العضو', o.name); s.json({ ok: 1 });
 }));
-app.get('/api/m/docs', mauth, A(async (q, s) => s.json(await docUrls(q.l.member_id))));
+app.get('/api/m/docs', mauth, A(async (q, s) => s.json((await portalDocsOn()) ? await docUrls(q.l.member_id) : {}))); // المفتاح مطفأ: لا صور ولا روابط
 app.post('/api/m/docs/:kind', mauth, j3m, A(async (q, s) => {
+  if (!(await portalDocsOn())) return fail(s, 403, 'قسم المستمسكات غير مفعّل حالياً');
   if (!Object.hasOwn(DOCS, q.params.kind)) return fail(s, 400, 'نوع غير صالح');
   const e = await docSave(q.l.member_id, q.params.kind, (q.body || {}).img); if (e) return fail(s, 400, e);
   audit(q.mn, 'رفع مستمسك', q.params.kind); s.json({ ok: 1 });

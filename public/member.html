@@ -176,17 +176,18 @@ async function enter(){const[me,docs,courses]=await Promise.all([api('GET','/me'
  $('#gate').hidden=true;$('#portal').hidden=false;$('#gd').value='';hero();tabs();go(next().tab)}
 
 // ---------- الترويسة والتقدّم ----------
-const miss=()=>[...F.filter(f=>!String(S.me[f[0]]||'').trim()).map(f=>({tab:'me',t:'أكمل بياناتك: '+f[1].split(' (')[0]})),...Object.keys(DK).filter(k=>!S.docs[k]).map(k=>({tab:'me',t:'ارفع: '+DK[k]}))];
+const dkeys=()=>S.me.docsOn?Object.keys(DK):[]; // المستمسكات تُحسب وتظهر فقط عندما يفعّلها المدير من الإعدادات
+const miss=()=>[...F.filter(f=>!String(S.me[f[0]]||'').trim()).map(f=>({tab:'me',t:'أكمل بياناتك: '+f[1].split(' (')[0]})),...dkeys().filter(k=>!S.docs[k]).map(k=>({tab:'me',t:'ارفع: '+DK[k]}))];
 const next=()=>miss()[0]||{tab:'ev',t:''};
-function hero(){const m=miss(),tot=F.length+Object.keys(DK).length,done=tot-m.length,pc=Math.round(done/tot*100);
+function hero(){const m=miss(),tot=F.length+dkeys().length,done=tot-m.length,pc=Math.round(done/tot*100);
  $('#hn').textContent=S.me.name;$('#hu').textContent=S.me.unit;
  $('#pp').textContent=done+' من '+tot;$('#pbar').setAttribute('aria-valuenow',pc);requestAnimationFrame(()=>requestAnimationFrame(()=>$('#pb').style.width=pc+'%'));
  $('#nt').textContent=m.length?m[0].t:'ملفك مكتمل. شكراً لك.';$('#nb').hidden=!m.length;$('#nb').onclick=()=>go(m[0].tab);tabs()}
 function tabs(){const n=next();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" ${S.tab===k?'aria-current="page"':''}>${ic(k)}${l}${(k===n.tab&&miss().length)?'<i class="dot" title="بقي ما يلزم إكماله"></i>':''}</button>`).join('')}
 
 // ---------- الأقسام ----------
-async function go(k){S.tab=k;tabs();if(k==='me'){try{S.docs=await api('GET','/docs')}catch(e){}}if(k==='req'){try{S.rq=await api('GET','/requests')}catch(e){S.rq={targets:[],items:[]}}}if(S.tab===k)render();window.scrollTo({top:0})}
-function render(){$('#pane').innerHTML=({me:()=>pMe()+'<div style="margin-top:34px">'+pDocs()+'</div>',ev:pEv,crs:pCrs,req:pReq})[S.tab]()+`<p class="foot">رابطك الخاص صالح حتى ${fmt(S.me.exp)}</p>`;if(S.tab==='me')$('#fm').onsubmit=save;if(S.tab==='req')reqInit()}
+async function go(k){S.tab=k;tabs();if(k==='me'&&S.me.docsOn){try{S.docs=await api('GET','/docs')}catch(e){}}if(k==='req'){try{S.rq=await api('GET','/requests')}catch(e){S.rq={targets:[],items:[]}}}if(S.tab===k)render();window.scrollTo({top:0})}
+function render(){$('#pane').innerHTML=({me:()=>pMe()+(S.me.docsOn?'<div style="margin-top:34px">'+pDocs()+'</div>':''),ev:pEv,crs:pCrs,req:pReq})[S.tab]()+`<p class="foot">رابطك الخاص صالح حتى ${fmt(S.me.exp)}</p>`;if(S.tab==='me')$('#fm').onsubmit=save;if(S.tab==='req')reqInit()}
 const pMe=()=>`<h2>بياناتي</h2><p class="lead">هذه بياناتك في سجلات المنظمة. راجعها وصحّح ما يلزم ثم احفظ.</p><form id="fm">${F.map(([k,l,t,a])=>`<label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" type="${t}" autocomplete="${a}" value="${esc(S.me[k])}" ${k==='phone'?'inputmode="tel"':''}>`).join('')}<p class="hint">رقم الهاتف هو ما يُطلب منك (آخر 4 أرقام) عند فتح هذا الرابط، فاكتبه صحيحاً.</p><div class="err" id="fe" role="alert"></div><button class="btn full" id="sv">حفظ البيانات</button></form>`;
 async function save(e){e.preventDefault();const b={};F.forEach(f=>b[f[0]]=$('#f_'+f[0]).value.trim());$('#sv').disabled=true;$('#fe').textContent='';
  try{await api('PUT','/me',b);Object.assign(S.me,b);hero();toast('تم حفظ بياناتك')}catch(x){$('#fe').textContent=x.message}$('#sv').disabled=false}
