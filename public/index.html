@@ -282,9 +282,9 @@ const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const TE=id=>db.teachers.find(t=>t.id===id),SJ=id=>db.subjects.find(s=>s.id===id),CO=id=>db.courses.find(c=>c.id===id);
 const avgE=e=>{const v=(e.r||[]).filter(x=>x>0);return v.length?Math.round(v.reduce((s,x)=>s+CMID[x-1],0)/v.length):null};
 let cx={tab:''};
-function crs(){if(!cx.tab)cx.tab=db.teachers.length?'ex':'tc';
- const tabs=[['ex','التصدير (نسخ الاستمارات)'],['en','إدخال الاستمارات'],['tc','المعلمون والمواد'],['co','الدورات']];
- $('#v').innerHTML=hd('الدورات','المعلمون والمواد واستمارات تقييم المقررات')+`<div class="tools" style="margin-bottom:14px">${tabs.map(t=>`<button class="btn ${cx.tab===t[0]?'':'ghost'}" onclick="cx.tab='${t[0]}';crs()">${t[1]}</button>`).join(' ')}</div><div id="cb"></div>`;
+function crs(){if(!cx.tab)cx.tab='co';
+ const tabs=[['co','الدورات والتسجيل'],['ex','التصدير (نسخ الاستمارات)'],['en','إدخال الاستمارات'],['tc','المعلمون والمواد']];
+ $('#v').innerHTML=hd('الدورات','أضف دورة باسمها وموعدها فتظهر للأعضاء في صفحتهم للتسجيل بها، وتجد هنا المتقدمين')+`<div class="tools" style="margin-bottom:14px">${tabs.map(t=>`<button class="btn ${cx.tab===t[0]?'':'ghost'}" onclick="cx.tab='${t[0]}';crs()">${t[1]}</button>`).join(' ')}</div><div id="cb"></div>`;
  ({ex:cEx,en:cEn,tc:cTc,co:cCo})[cx.tab]()}
 // --- المعلمون والمواد
 function cTc(){$('#cb').innerHTML=`<div class="card"><div class="tools"><input id="c_t" placeholder="اسم المعلم (الأستاذ)"><button class="btn" onclick="tadd()">+ إضافة معلم</button></div></div>
