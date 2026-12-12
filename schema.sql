@@ -188,3 +188,17 @@ create table if not exists member_signups (
 );
 alter table member_signups enable row level security;
 create index if not exists idx_signups_status on member_signups(status, created_at desc);
+
+-- ====== الإصدار 8: طلبات تعديل بيانات الأعضاء (يرسلها العضو وتُطبَّق بعد موافقة الموظف) — آمن للتشغيل أكثر من مرة ======
+create table if not exists member_edits (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null references members(id) on delete cascade,
+  changes jsonb not null,                 -- { الحقل: { from: القديم, to: الجديد } }
+  status text not null default 'جديد' check (status in ('جديد','مقبول','مرفوض')),
+  handled_by text default '',
+  handled_at timestamptz,
+  created_at timestamptz default now()
+);
+alter table member_edits enable row level security;
+create index if not exists idx_member_edits_status on member_edits(status, created_at desc);
+create index if not exists idx_member_edits_member on member_edits(member_id, created_at desc);
